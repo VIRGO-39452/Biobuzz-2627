@@ -65,6 +65,10 @@ public class StartInFrontOfHive extends LinearOpMode {
                 if (robot.drive.isMovementFinished()) {
                     steps = States.END;
                 }
+            } else {
+                robot.drive.stop();
+                robot.indexer.stop();
+                robot.shooter.stopShooter();
             }
         }
 

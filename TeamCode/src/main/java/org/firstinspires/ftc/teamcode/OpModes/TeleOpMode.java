@@ -169,7 +169,7 @@ public class TeleOpMode extends OpMode {
         }
 
         if (robot.drive.isStalled()) {
-            telemetry.addLine("Motor is experiencing brownout in DriveTrain");
+            telemetry.addLine("Motor is experiencing stalling in DriveTrain");
             telemetry.addData("Combined Current:", robot.drive.getCurrent());
             telemetry.addData("Voltage:", robot.drive.getVoltage());
         } else if (robot.drive.isBrownout()) {

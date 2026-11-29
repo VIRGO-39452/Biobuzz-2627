@@ -52,8 +52,8 @@ public class StartInFrontOfHive extends LinearOpMode {
                 }
             } else if (steps == States.DRIVE_TURN_2) {
                 robot.drive.moveForward(7);
-                robot.drive.turn(-30.0);
-                robot.drive.moveForward(-95);
+                robot.drive.turn(-34.0);
+                robot.drive.moveForward(-70);
 
                 if (robot.drive.isMovementFinished()) {
                     steps = States.DRIVE_TURN_3;

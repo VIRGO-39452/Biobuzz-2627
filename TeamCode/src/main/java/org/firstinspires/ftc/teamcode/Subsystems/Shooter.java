@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_RECOVERY_VOLTAGE;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_CURRENT;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
@@ -27,9 +28,11 @@ public class Shooter implements ElectricalSafeguards {
     private final VoltageSensor m_voltageSensor;
     private final ElapsedTime stallTimer = new ElapsedTime();
     private final ElapsedTime brownOutTimer = new ElapsedTime();
+    private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private boolean wasRunning = false;
     private final double TPR = 537.7;
     private final ElapsedTime runTime = new ElapsedTime();
+    private boolean inBrownoutState = false;
 
     /**
      * make a new shooter subsystem
@@ -122,18 +125,28 @@ public class Shooter implements ElectricalSafeguards {
     @Override
     public boolean isBrownout() {
         double voltage = getVoltage();
-        double current = getCurrent();
-        double velocity = Math.abs(m_yellowjacket.getVelocity());
 
-        boolean brownOutCheck = current > MAX_CURRENT && voltage < MIN_VOLTAGE && velocity < MIN_VELOCITY;
-
-        if (brownOutCheck) {
-            return brownOutTimer.seconds() >= BROWNOUT_TIME_SECONDS;
+        if (!inBrownoutState) {
+            if (voltage < MIN_VOLTAGE) {
+                if (brownOutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
+                    inBrownoutState = true;
+                    brownoutDurationTimer.reset();
+                    return true;
+                } else {
+                    brownOutTimer.reset();
+                }
+                return false;
+            } else {
+                if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
+                    inBrownoutState = false;
+                    brownOutTimer.reset();
+                    return false;
+                }
+                return true;
+            }
         } else {
-            brownOutTimer.reset();
             return false;
         }
-
     }
 
     /**
@@ -149,7 +162,6 @@ public class Shooter implements ElectricalSafeguards {
                 power,
                 Math.abs(power) > 0.001,
                 m_yellowjacket.getVelocity()
-
         );
     }
 }

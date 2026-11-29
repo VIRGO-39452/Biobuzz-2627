@@ -25,7 +25,7 @@ public class LoadingIsToTheLeft extends LinearOpMode {
         robot = new Robot(hardwareMap);
 
         // 30 in and 24 in are placeholders for now
-        calcForMovement = new AutoVariables(-26, 24);
+        calcForMovement = new AutoVariables(-34, 14);
         step = States.BEGIN_DRIVE;
 
         telemetry.addLine("LoadingIsToTheLeft initialized");
@@ -44,14 +44,14 @@ public class LoadingIsToTheLeft extends LinearOpMode {
             }
 
             if (step == States.BEGIN_DRIVE) {
-                robot.drive.moveForward(24);
+                robot.drive.moveForward(14);
 
                 if (robot.drive.isMovementFinished()) {
                     step = States.ROTATE_AND_HYPOTENUSE;
                 }
 
             } else if (step == States.ROTATE_AND_HYPOTENUSE) {
-                robot.drive.turn(calcForMovement.getTheta());
+                robot.drive.turn(calcForMovement.getTheta() + 6);
                 robot.drive.moveForward(calcForMovement.getZ());
 
                 if (robot.drive.isMovementFinished()) {
@@ -59,7 +59,7 @@ public class LoadingIsToTheLeft extends LinearOpMode {
                 }
 
             } else if (step == States.ROTATE_BACK) {
-                robot.drive.turn(-(calcForMovement.getTheta()));
+//                robot.drive.turn(-(calcForMovement.getTheta()));
 
                 if (robot.drive.isMovementFinished()) {
                     robot.drive.stop();

@@ -38,4 +38,8 @@ public class Constants {
      * diameter of wheel in mm (96 mm)
      */
     public static final double WHEEL_DIAMETER = 96.0; // millimeters
+
+    // Arm
+    public static final String LEFT_ARM_MOTOR = "leftArmMotor";
+    public static final String RIGHT_ARM_MOTOR = "rightArmMotor";
 }

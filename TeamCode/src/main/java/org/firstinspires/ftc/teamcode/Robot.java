@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+import org.firstinspires.ftc.teamcode.Subsystems.Arm;
 import org.firstinspires.ftc.teamcode.Subsystems.DriveTrain;
 import org.firstinspires.ftc.teamcode.Subsystems.Indexer;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
@@ -12,6 +13,7 @@ public class Robot {
     public Intake intake;
     public Indexer indexer;
     public Shooter shooter;
+    public Arm arm;
 
     public Robot(HardwareMap hardwareMap) {
         drive = new DriveTrain(hardwareMap);

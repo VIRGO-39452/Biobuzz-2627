@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import static org.firstinspires.ftc.teamcode.Constants.LEFT_SERVO;
+import static org.firstinspires.ftc.teamcode.Constants.RIGHT_SERVO;
 import static org.firstinspires.ftc.teamcode.Constants.SERVO_INDEXER;
 
 import com.qualcomm.robotcore.hardware.CRServo;
@@ -19,7 +21,8 @@ public class Indexer {
      * The continuous rotation servo responsible for operating
      * the indexer mechanism.
      */
-    private final CRServo m_servo;
+    private final CRServo m_left;
+    private final CRServo m_right;
 
     /**
      * Initializes the indexer subsystem by mapping its continuous
@@ -29,7 +32,9 @@ public class Indexer {
      *                   indexer servo
      */
     public Indexer(HardwareMap hardwareMap) {
-        m_servo = hardwareMap.get(CRServo.class, SERVO_INDEXER);
+        m_left = hardwareMap.get(CRServo.class, LEFT_SERVO);
+        m_right = hardwareMap.get(CRServo.class, RIGHT_SERVO);
+
     }
 
     /**
@@ -43,14 +48,18 @@ public class Indexer {
      *              ranging from -1.0 to 1.0
      */
     public void startIndexer(double power) {
-        m_servo.setPower(-power);
+        m_left.setPower(power);
+        m_right.setPower(-power);
+
     }
 
     /**
      * Stops the indexer by setting the servo power to zero.
      */
     public void stop() {
-        m_servo.setPower(0.0);
+        m_right.setPower(0.0);
+        m_left.setPower(0.0);
+
     }
 
     // TODO verify if encoders are used in this subsystem to add stalling and brownout detection
@@ -64,12 +73,18 @@ public class Indexer {
      * @return an {@link IndexerLog} containing the indexer's
      *         current power and operational state
      */
+
+    // TODO revise IndexerLog.java
     public IndexerLog logging() {
-        double power = m_servo.getPower();
+
+        double leftPower = m_left.getPower();
+        double rightPower = m_right.getPower();
 
         return new IndexerLog(
-                power,
-                Math.abs(power) > 0.001
+                leftPower,
+                rightPower,
+                Math.abs(leftPower) > 0.001,
+                Math.abs(rightPower) > 0.001
         );
     }
 }

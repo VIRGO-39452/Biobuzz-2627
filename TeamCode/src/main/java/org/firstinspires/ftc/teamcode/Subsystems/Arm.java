@@ -30,6 +30,8 @@ public class Arm {
     }
 
     public ArmLog logging() {
+
+        // finish logging later
         return new ArmLog(
 
         );

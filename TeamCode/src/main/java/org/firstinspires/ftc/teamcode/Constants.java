@@ -28,7 +28,8 @@ public class Constants {
     public static final double TARGET_TPS = 1125;
 
     // Indexer
-    public static final String SERVO_INDEXER = "servoIndexer";
+    public static final String LEFT_SERVO = "leftServo";
+    public static final String RIGHT_SERVO = "rightServo";
 
     // Drivetrain
     public static final String LEFT_WHEEL = "leftWheel";

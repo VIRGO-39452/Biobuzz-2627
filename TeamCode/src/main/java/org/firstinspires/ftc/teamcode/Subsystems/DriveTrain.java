@@ -1,6 +1,10 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import static org.firstinspires.ftc.teamcode.Constants.BACK_LEFT;
+import static org.firstinspires.ftc.teamcode.Constants.BACK_RIGHT;
 import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
+import static org.firstinspires.ftc.teamcode.Constants.FRONT_LEFT;
+import static org.firstinspires.ftc.teamcode.Constants.FRONT_RIGHT;
 import static org.firstinspires.ftc.teamcode.Constants.LEFT_WHEEL;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
 import static org.firstinspires.ftc.teamcode.Constants.RIGHT_WHEEL;
@@ -18,6 +22,7 @@ import java.lang.Math;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
@@ -26,10 +31,13 @@ import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Logging.DriveTrainLog;
-
+//change from normal logic to mechanum logic
 public class DriveTrain implements ElectricalSafeguards {
-    private final DcMotorEx m_left;
-    private final DcMotorEx m_right;
+    private final DcMotorEx m_frontLeft;
+    private final DcMotorEx m_frontRight;
+
+    private final DcMotorEx m_backLeft;
+    private final DcMotorEx m_backRight;
     private final VoltageSensor m_voltageSensor;
     private final ElapsedTime stallTimer = new ElapsedTime();
     private final ElapsedTime brownOutTimer = new ElapsedTime();
@@ -40,17 +48,26 @@ public class DriveTrain implements ElectricalSafeguards {
         // to determine voltage
         m_voltageSensor = hardwareMap.get(VoltageSensor.class, CONTROL_HUB);
 
-        // left wheel
-        m_left = hardwareMap.get(DcMotorEx.class, LEFT_WHEEL);
-        m_left.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
-        m_left.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
-
-        // right wheel
-        m_right = hardwareMap.get(DcMotorEx.class, RIGHT_WHEEL);
-        m_right.setDirection(DcMotorEx.Direction.FORWARD); //this is forward since the motor would be mounted the correct way around
-        m_right.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+        // backLeft
+        m_backLeft = hardwareMap.get(DcMotorEx.class, BACK_LEFT);
+        m_backLeft.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
+        m_backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_backLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+        // backRight
+        m_backRight = hardwareMap.get(DcMotorEx.class, BACK_RIGHT);
+        m_backRight.setDirection(DcMotorEx.Direction.FORWARD); //this is forward since the motor would be mounted the correct way around
+        m_backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_backRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+        // frontLeft
+        m_frontLeft = hardwareMap.get(DcMotorEx.class, FRONT_LEFT);
+        m_frontLeft.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
+        m_frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_frontLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+        // frontRight
+        m_frontRight = hardwareMap.get(DcMotorEx.class, FRONT_RIGHT);
+        m_frontRight.setDirection(DcMotorEx.Direction.FORWARD); //this is reversed since the motor would be mounted the other way around?
+        m_frontRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_frontRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
     }
 
     /**

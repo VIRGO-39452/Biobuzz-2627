@@ -32,8 +32,12 @@ public class Constants {
     public static final String RIGHT_SERVO = "rightServo";
 
     // Drivetrain
-    public static final String LEFT_WHEEL = "leftWheel";
-    public static final String RIGHT_WHEEL = "rightWheel";
+    public static final String BACK_LEFT = "backLeft";
+    public static final String BACK_RIGHT = "backRight";
+    public static final String FRONT_LEFT = "frontLeft";
+
+    public static final String FRONT_RIGHT = "frontRight";
+
 
     /**
      * diameter of wheel in mm (96 mm)

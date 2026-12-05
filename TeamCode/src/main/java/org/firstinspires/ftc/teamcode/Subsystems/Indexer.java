@@ -47,7 +47,6 @@ public class Indexer {
     public void startIndexer(double leftPower, double rightPower) {
         m_left.setPower(-leftPower);
         m_right.setPower(rightPower);
-
     }
 
     /**

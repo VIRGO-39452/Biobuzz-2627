@@ -5,9 +5,7 @@ import static org.firstinspires.ftc.teamcode.Constants.BACK_RIGHT;
 import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
 import static org.firstinspires.ftc.teamcode.Constants.FRONT_LEFT;
 import static org.firstinspires.ftc.teamcode.Constants.FRONT_RIGHT;
-import static org.firstinspires.ftc.teamcode.Constants.LEFT_WHEEL;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
-import static org.firstinspires.ftc.teamcode.Constants.RIGHT_WHEEL;
 import static org.firstinspires.ftc.teamcode.Constants.WHEEL_DIAMETER;
 import static org.firstinspires.ftc.teamcode.Constants.TRACK_WIDTH;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
@@ -20,18 +18,15 @@ import static org.firstinspires.ftc.teamcode.Constants.STALL_TIME_SECONDS;
 
 import java.lang.Math;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Logging.DriveTrainLog;
-//change from normal logic to mechanum logic
+
 public class DriveTrain implements ElectricalSafeguards {
     private final DcMotorEx m_frontLeft;
     private final DcMotorEx m_frontRight;
@@ -53,16 +48,19 @@ public class DriveTrain implements ElectricalSafeguards {
         m_backLeft.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
         m_backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_backLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+
         // backRight
         m_backRight = hardwareMap.get(DcMotorEx.class, BACK_RIGHT);
         m_backRight.setDirection(DcMotorEx.Direction.FORWARD); //this is forward since the motor would be mounted the correct way around
         m_backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_backRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+
         // frontLeft
         m_frontLeft = hardwareMap.get(DcMotorEx.class, FRONT_LEFT);
         m_frontLeft.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
         m_frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_frontLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+
         // frontRight
         m_frontRight = hardwareMap.get(DcMotorEx.class, FRONT_RIGHT);
         m_frontRight.setDirection(DcMotorEx.Direction.FORWARD); //this is reversed since the motor would be mounted the other way around?
@@ -70,125 +68,70 @@ public class DriveTrain implements ElectricalSafeguards {
         m_frontRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
     }
 
-    /**
-     * move forward
-     * @param distance how far the bot needs to go in inches
-     */
-    /*public void moveForward(double distance) {
-        double radius = (WHEEL_DIAMETER / DistanceUnit.mmPerInch) / 2;
-        double circumference = 2 * Math.PI * radius;
-        double rotations = distance / circumference;
-        int targetTicks = (int) Math.round(rotations * 537.7 * 1); // 537.7 pulse/rev
+    public void mainDrive(double vertMovementPower,
+                          double horizMovementPower,
+                          double rotPower) {
+        // math equations for the wheel powers
+        double fl = vertMovementPower + horizMovementPower + rotPower;
+        double fr = vertMovementPower - horizMovementPower - rotPower;
+        double bl = vertMovementPower - horizMovementPower + rotPower;
+        double br = vertMovementPower + horizMovementPower - rotPower;
 
-        // reset motors
-        m_left.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-        m_right.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-        m_left.setTargetPosition(targetTicks);
-        m_right.setTargetPosition(targetTicks);
+        // normalize
+        double denom = Math.max(
+                Math.abs(vertMovementPower) +
+                Math.abs(horizMovementPower) +
+                Math.abs(rotPower), 1
+        );
 
-        // switch to run to position mode
-        m_left.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
-        m_right.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
+        // run motors
+        m_frontLeft.setPower(fl / denom);
+        m_frontRight.setPower(fr / denom);
+        m_backLeft.setPower(bl / denom);
+        m_backRight.setPower(br / denom);
 
-        // drive until wheel reaches target position
-        double driveSpeed = 0.6; // TODO adjust speed later
-        while (m_left.isBusy() && m_right.isBusy()) {
-            arcadeDrive(driveSpeed, 0);
-        }
-
-        // stop and restore to regular teleop mode
-        stop();
-        m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-    }*/
-
-    /**
-     * turn angles. positive is clockwise, negative is anticlockwise
-     * @param angle in degrees
-     */
-    /*public void turn(double angle) {
-        double turnCircumference = Math.PI * TRACK_WIDTH;
-        double wheelDistance = turnCircumference * (angle / 360.0);
-
-        double wheelCircumference = Math.PI * (WHEEL_DIAMETER / DistanceUnit.mmPerInch);
-        double rotations = wheelDistance / wheelCircumference;
-        int targetTicks = (int) Math.round(rotations * 537.7 * 1);
-
-        m_left.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-        m_right.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
-        m_left.setTargetPosition(targetTicks);
-        m_right.setTargetPosition(-targetTicks);
-        m_left.setTargetPositionTolerance(15);
-        m_right.setTargetPositionTolerance(15);
-
-        m_left.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
-        m_right.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
-
-        double turnSpeed = 0.5;
-        while (!isMovementFinished()) {
-            arcadeDrive(0, turnSpeed);
-        }
-
-        stop();
-        m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-    }*/
-
-    public boolean isMovementFinished() {
-        return !m_left.isBusy() && !m_right.isBusy();
-    }
-
-    //check documentation for how this drive works
-    public void arcadeDrive(double forward, double turn) {
-
-        double leftPower = forward + turn;
-        double rightPower = forward - turn;
-
+        // safeguards
         if (isStalled()) {
-            m_backLeft.setPower(0.0);
-            m_backRight.setPower(0.0);
-            m_frontLeft.setPower(0.0);
-            m_frontRight.setPower(0.0);
-            return;
+            stop();
         }
 
         if (isBrownout()) {
             if (brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
                 stop();
-                return;
-            } else {
-                leftPower *= 0.5;
-                rightPower *= 0.5;
             }
         }
+    }
 
-        double max = Math.max(Math.abs(leftPower), Math.abs(rightPower));
-
-        if (max > 1.0) {
-            leftPower /= max;
-            rightPower /= max;
-        }
-
-        m_left.setPower(leftPower);
-        m_right.setPower(rightPower);
-
+    public boolean isMovementFinished() {
+        return !m_frontLeft.isBusy() &&
+                !m_frontRight.isBusy() &&
+                !m_backLeft.isBusy() &&
+                !m_backRight.isBusy();
     }
 
     public void stop() {
-        m_left.setPower(0);
-        m_right.setPower(0);
+        m_frontLeft.setPower(0);
+        m_frontRight.setPower(0);
+        m_backLeft.setPower(0);
+        m_backRight.setPower(0);
     }
 
     @Override
     public boolean isStalled() {
-        double leftVelocity = Math.abs(m_left.getVelocity());
-        double rightVelocity = Math.abs(m_right.getVelocity());
+        double frontLeftVelocity = Math.abs(m_frontLeft.getVelocity());
+        double frontRightVelocity = Math.abs(m_frontRight.getVelocity());
+        double backLeftVelocity = Math.abs(m_backLeft.getVelocity());
+        double backRightVelocity = Math.abs(m_backRight.getVelocity());
 
-        double leftCurrent = Math.abs(m_left.getCurrent(CurrentUnit.AMPS));
-        double rightCurrent = Math.abs(m_right.getCurrent(CurrentUnit.AMPS));
+        double frontLeftCurrent = Math.abs(m_frontLeft.getCurrent(CurrentUnit.AMPS));
+        double frontRightCurrent = Math.abs(m_frontRight.getCurrent(CurrentUnit.AMPS));
+        double backLeftCurrent = Math.abs(m_backLeft.getCurrent(CurrentUnit.AMPS));
+        double backRightCurrent = Math.abs(m_backRight.getCurrent(CurrentUnit.AMPS));
 
-        boolean rightCheck = rightCurrent > MAX_CURRENT && rightVelocity < MIN_VELOCITY;
-        boolean leftCheck = leftCurrent > MAX_CURRENT && leftVelocity < MIN_VELOCITY;
+        boolean rightCheck = (frontRightCurrent > MAX_CURRENT && frontRightVelocity < MIN_VELOCITY) ||
+                (backRightCurrent > MAX_CURRENT && backRightVelocity < MIN_VELOCITY);
+        boolean leftCheck = (frontLeftCurrent > MAX_CURRENT && frontLeftVelocity < MIN_VELOCITY) ||
+                (backLeftCurrent > MAX_CURRENT && backLeftVelocity < MIN_VELOCITY);
 
         if (rightCheck || leftCheck) {
             return stallTimer.seconds() >= STALL_TIME_SECONDS;
@@ -231,22 +174,126 @@ public class DriveTrain implements ElectricalSafeguards {
 
     @Override
     public double getCurrent() {
-        double leftCurrent = Math.abs(m_left.getCurrent(CurrentUnit.AMPS));
-        double rightCurrent = Math.abs(m_right.getCurrent(CurrentUnit.AMPS));
+        double leftCurrent = Math.abs(m_frontLeft.getCurrent(CurrentUnit.AMPS)) +
+                Math.abs(m_backLeft.getCurrent(CurrentUnit.AMPS));
+        double rightCurrent = Math.abs(m_frontRight.getCurrent(CurrentUnit.AMPS)) +
+                Math.abs(m_backRight.getCurrent(CurrentUnit.AMPS));
 
         return leftCurrent + rightCurrent;
     }
 
 
     public DriveTrainLog logging() {
-        double leftPower = m_left.getPower(); //assigns the left motor's power (-1.0 to 1.0) to a double leftPower
-        double rightPower = m_right.getPower(); //assigns the right motor's power (-1.0 to 1.0) to a double rightPower
+        double frontLeftPower = m_frontLeft.getPower();
+        double frontRightPower = m_frontRight.getPower();
+        double backLeftPower = m_backLeft.getPower();
+        double backRightPower = m_backRight.getPower();
 
         return new DriveTrainLog(
-                leftPower,
-                rightPower,
-                rightPower != 0,   //yes or no is the right wheel powered
-                leftPower != 0     //yes or no is the left wheel powered
+                frontLeftPower,
+                frontRightPower,
+                backLeftPower,
+                backRightPower
         );
     }
 }
+
+/**
+ * move forward
+ * @param distance how far the bot needs to go in inches
+ */
+    /*public void moveForward(double distance) {
+        double radius = (WHEEL_DIAMETER / DistanceUnit.mmPerInch) / 2;
+        double circumference = 2 * Math.PI * radius;
+        double rotations = distance / circumference;
+        int targetTicks = (int) Math.round(rotations * 537.7 * 1); // 537.7 pulse/rev
+
+        // reset motors
+        m_left.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+        m_right.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+        m_left.setTargetPosition(targetTicks);
+        m_right.setTargetPosition(targetTicks);
+
+        // switch to run to position mode
+        m_left.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
+        m_right.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
+
+        // drive until wheel reaches target position
+        double driveSpeed = 0.6; // TODO adjust speed later
+        while (m_left.isBusy() && m_right.isBusy()) {
+            arcadeDrive(driveSpeed, 0);
+        }
+
+        // stop and restore to regular teleop mode
+        stop();
+        m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+    }*/
+
+/**
+ * turn angles. positive is clockwise, negative is anticlockwise
+ * @param angle in degrees
+ */
+    /*public void turn(double angle) {
+        double turnCircumference = Math.PI * TRACK_WIDTH;
+        double wheelDistance = turnCircumference * (angle / 360.0);
+
+        double wheelCircumference = Math.PI * (WHEEL_DIAMETER / DistanceUnit.mmPerInch);
+        double rotations = wheelDistance / wheelCircumference;
+        int targetTicks = (int) Math.round(rotations * 537.7 * 1);
+
+        m_left.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+        m_right.setMode(DcMotorEx.RunMode.STOP_AND_RESET_ENCODER);
+        m_left.setTargetPosition(targetTicks);
+        m_right.setTargetPosition(-targetTicks);
+        m_left.setTargetPositionTolerance(15);
+        m_right.setTargetPositionTolerance(15);
+
+        m_left.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
+        m_right.setMode(DcMotorEx.RunMode.RUN_TO_POSITION);
+
+        double turnSpeed = 0.5;
+        while (!isMovementFinished()) {
+            arcadeDrive(0, turnSpeed);
+        }
+
+        stop();
+        m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+        m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+    }*/
+
+//    //check documentation for how this drive works
+//    public void arcadeDrive(double forward, double turn) {
+//
+//        double leftPower = forward + turn;
+//        double rightPower = forward - turn;
+//
+//        if (isStalled()) {
+//            m_backLeft.setPower(0.0);
+//            m_backRight.setPower(0.0);
+//            m_frontLeft.setPower(0.0);
+//            m_frontRight.setPower(0.0);
+//            return;
+//        }
+//
+//        if (isBrownout()) {
+//            if (brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
+//                stop();
+//                return;
+//            } else {
+//                leftPower *= 0.5;
+//                rightPower *= 0.5;
+//            }
+//        }
+//
+//        double max = Math.max(Math.abs(leftPower), Math.abs(rightPower));
+//
+//        if (max > 1.0) {
+//            leftPower /= max;
+//            rightPower /= max;
+//        }
+//
+//        m_left.setPower(leftPower);
+//        m_right.setPower(rightPower);
+//
+//    }

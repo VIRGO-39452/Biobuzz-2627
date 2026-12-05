@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.OpModes;
 
 import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
 
+import org.firstinspires.ftc.teamcode.Constants;
 import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Utils;
@@ -27,13 +28,14 @@ public class TeleOpMode extends OpMode {
 
         // button presses
         double driveForward = -gamepad1.left_stick_y; // up and down for forwards and backwards
+        double strafeBtn = gamepad1.left_stick_x;
         double driveTurn = gamepad1.right_stick_x * 0.75; // left and right for turning, x0.75 is to reduce sensitivity
         boolean intakeIsReversed = gamepad2.left_bumper;
         float intakeTrigger = gamepad2.left_trigger;
         float shooterIndexerKey = gamepad2.right_trigger;
         double shooterTargetRPM = (double) shooterIndexerKey * Utils.calculateActualRPM(TARGET_TPS);
         boolean shooterIndexerTurbo = gamepad2.right_bumper;
-        double indexerPower = -1 ;
+        double indexerPower = 1;
 
         boolean driveSetSpeed = gamepad1.dpad_up;
         boolean driveReverseSetSpeed = gamepad1.dpad_down;
@@ -51,6 +53,7 @@ public class TeleOpMode extends OpMode {
 
         // DriveTrain
         double drive = 0;
+        double strafe = 0;
         double turn = 0;
 
         boolean analogMode = Math.abs(driveForward) > 0.1 ||
@@ -59,6 +62,7 @@ public class TeleOpMode extends OpMode {
             // with L3/R3
             drive = Math.abs(driveForward) < 0.1 ? 0 : driveForward;
             turn = Math.abs(driveTurn) < 0.1 ? 0 : driveTurn;
+            strafe = Math.abs(strafeBtn) < 0.1 ? 0 : strafeBtn;
 
         } else {
 
@@ -82,15 +86,13 @@ public class TeleOpMode extends OpMode {
             }
         }
 
-        drive = Math.max(-1, Math.min(1, drive));
-        turn = Math.max(-1, Math.min(1, turn));
-
-        robot.drive.arcadeDrive(drive, turn);
+        robot.drive.mainDrive(drive, strafe, turn);
 
         telemetry.addData("Driving Mode:",
                 analogMode ? "Analog" : "Buttons");
 
         telemetry.addData("Forward:", drive);
+        telemetry.addData("Strafe:", strafe);
         telemetry.addData("Turn:", turn);
 
         // Intake
@@ -107,14 +109,16 @@ public class TeleOpMode extends OpMode {
         // Shooter + Indexer
         if (shooterIndexerTurbo) {
             robot.shooter.runShooter(Utils.calculateActualRPM(1250.0));
-            robot.indexer.startIndexer(-1); // full power
+            robot.indexer.startIndexer(indexerPower, indexerPower);
 
             double realPower = robot.shooter.logging().getPower();
             double actualRPM = Math.abs(Utils.calculateActualRPM(robot.shooter.logging().getSpeed()));
-            double currentIndexerPower = robot.indexer.logging().getPower();
+            double currentLeftIndexerPower = robot.indexer.logging().getLeftPower();
+            double currentRightIndexerPower = robot.indexer.logging().getRightPower();
 
-            telemetry.addData("Indexer Power:", currentIndexerPower);
-            telemetry.addData("Indexer Reversed (unexpected)?:", currentIndexerPower > 0);
+            telemetry.addData("Indexer Left Power:", currentLeftIndexerPower);
+            telemetry.addData("Indexer Right Power:", currentRightIndexerPower);
+            telemetry.addData("Indexer Reversed (unexpected)?:", currentLeftIndexerPower > 0);
             telemetry.addData("Shooter Power:", realPower);
             telemetry.addData("Reversed (unexpected)?:", realPower > 0);
             telemetry.addData("Target RPM:", turboTargetRPM);
@@ -138,11 +142,13 @@ public class TeleOpMode extends OpMode {
             telemetry.addData("Shooter Current:", robot.shooter.getCurrent());
 
             if (indexerFeeding) {
-                robot.indexer.startIndexer(indexerPower * shooterIndexerKey);
+                robot.indexer.startIndexer(indexerPower, indexerPower);
 
-                double currentIndexerPower = robot.indexer.logging().getPower();
-                telemetry.addData("Indexer Power:", currentIndexerPower);
-                telemetry.addData("Indexer Reversed (unexpected)?:", currentIndexerPower > 0);
+                double currentLeftIndexerPower = robot.indexer.logging().getLeftPower();
+                double currentRightIndexerPower = robot.indexer.logging().getRightPower();
+                telemetry.addData("Left Indexer Power:", currentLeftIndexerPower);
+                telemetry.addData("Right Indexer Power:", currentRightIndexerPower);
+                telemetry.addData("Indexer Reversed (unexpected)?:", currentLeftIndexerPower > 0);
             } else {
                 robot.indexer.stop();
             }
@@ -150,7 +156,7 @@ public class TeleOpMode extends OpMode {
             indexerFeeding = false;
 
             if (reverseIndexer) {
-                robot.indexer.startIndexer(-indexerPower);
+                robot.indexer.startIndexer(indexerPower, indexerPower);
             } else robot.indexer.stop();
 
             if (reverseShooter) {
@@ -186,10 +192,11 @@ public class TeleOpMode extends OpMode {
         // Arm
 
         if (armButtonPressed){
-            robot.arm.stepArm(0.025);
+            robot.arm.stepArm(Constants.Direction.DOWN);
         }
+
         else if (armButtonReversed){
-            robot.arm.stepArm(-0.025);
+            robot.arm.stepArm(Constants.Direction.UP);
         }
 
         telemetry.update(); // :D

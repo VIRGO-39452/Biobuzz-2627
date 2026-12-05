@@ -1,6 +1,8 @@
 # Virgo Robotics | 39452
 ## BioBuz 2026-2027
 
+TODO: fix ALL opmodes
+
 This is the official repository of the Virgo Robotics Team #39452, 
 for the 2026–2027 FIRST Tech Challenge BioBuzz season.
 

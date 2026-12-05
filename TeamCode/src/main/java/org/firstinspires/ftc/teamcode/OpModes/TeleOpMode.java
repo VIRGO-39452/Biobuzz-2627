@@ -36,14 +36,17 @@ public class TeleOpMode extends OpMode {
 
         boolean driveSetSpeed = gamepad1.dpad_up;
         boolean driveReverseSetSpeed = gamepad1.dpad_down;
-        boolean reverseShooter = gamepad2.x;
-        boolean reverseIndexer = gamepad2.a;
+        boolean reverseShooter = gamepad2.b; // circle, reverse shooter
+        boolean reverseIndexer = gamepad2.x; // square, reverse indexer
         double turboTargetRPM = Utils.calculateActualRPM(TARGET_TPS);
 
         float driveBackwardTrigger = gamepad1.left_trigger;
         float driveForwardTrigger = gamepad1.right_trigger;
         boolean turnLeftBumper = gamepad1.left_bumper;
         boolean turnRightBumper = gamepad1.right_bumper;
+
+        boolean armButtonPressed = gamepad2.y; // triangle, normal arm
+        boolean armButtonReversed = gamepad2.a; // cross, reverse arm
 
         // DriveTrain
         double drive = 0;
@@ -178,7 +181,21 @@ public class TeleOpMode extends OpMode {
             telemetry.addData("Voltage:", robot.drive.getVoltage());
         }
 
+
+        // Arm
+
+        if (armButtonPressed){
+            robot.Arm.stepArm(/*let's say increment 0.025*/);
+        }
+        else if (armButtonReversed){
+            robot.Arm.stepArm(-/*let's say increment 0.025*/);
+        }
+        else{
+            robot.Arm.stopArm();
+        }
+
         telemetry.update(); // :D
+
     }
 
     @Override

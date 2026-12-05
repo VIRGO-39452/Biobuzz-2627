@@ -188,9 +188,7 @@ public class TeleOpMode extends OpMode {
             telemetry.addData("Voltage:", robot.drive.getVoltage());
         }
 
-
         // Arm
-
         if (armButtonPressed){
             robot.arm.stepArm(Constants.Direction.DOWN);
         }

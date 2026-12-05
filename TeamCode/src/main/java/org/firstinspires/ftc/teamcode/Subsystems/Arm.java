@@ -39,8 +39,8 @@ public class Arm {
                 break;
 
             case UP:
-                if (!(m_left.getPosition() >= m_left.MAX_POSITION)) m_left.setPosition(m_left.getPosition() + leftStep);
-                if (!(m_right.getPosition() <= m_right.MIN_POSITION)) m_right.setPosition(m_right.getPosition() + rightStep);
+                if (!(m_left.getPosition() >= m_left.MAX_POSITION)) m_left.setPosition(leftPos + leftStep);
+                if (!(m_right.getPosition() <= m_right.MIN_POSITION)) m_right.setPosition(rightPos + rightStep);
                 break;
 
             default:

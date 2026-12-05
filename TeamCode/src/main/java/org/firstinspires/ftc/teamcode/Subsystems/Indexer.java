@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Constants.LEFT_SERVO;
 import static org.firstinspires.ftc.teamcode.Constants.RIGHT_SERVO;
-import static org.firstinspires.ftc.teamcode.Constants.SERVO_INDEXER;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -44,12 +43,10 @@ public class Indexer {
      * determines the direction of rotation and the magnitude
      * determines the speed.</p>
      *
-     * @param power the power applied to the indexer servo,
-     *              ranging from -1.0 to 1.0
      */
-    public void startIndexer(double power) {
-        m_left.setPower(power);
-        m_right.setPower(-power);
+    public void startIndexer(double leftPower, double rightPower) {
+        m_left.setPower(-leftPower);
+        m_right.setPower(rightPower);
 
     }
 

@@ -83,7 +83,7 @@ public class StartInFrontOfHive extends LinearOpMode {
             robot.shooter.runShooter(targetRPM + 10);
 
             if (runTime.seconds() >= 0.5) {
-                robot.indexer.startIndexer(-1);
+                robot.indexer.startIndexer(1,1);
             }
         }
         robot.shooter.stopShooter();

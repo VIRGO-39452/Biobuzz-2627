@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.OpModes;
 import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
 
 import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
+import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Utils;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -10,7 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 @TeleOp(name = "Main TeleOp")
 public class TeleOpMode extends OpMode {
 
-    private org.firstinspires.ftc.teamcode.Robot robot;
+    private Robot robot;
     private boolean indexerFeeding = false;
 
     @Override
@@ -185,13 +186,10 @@ public class TeleOpMode extends OpMode {
         // Arm
 
         if (armButtonPressed){
-            robot.Arm.stepArm(/*let's say increment 0.025*/);
+            robot.arm.stepArm(0.025);
         }
         else if (armButtonReversed){
-            robot.Arm.stepArm(-/*let's say increment 0.025*/);
-        }
-        else{
-            robot.Arm.stopArm();
+            robot.arm.stepArm(-0.025);
         }
 
         telemetry.update(); // :D

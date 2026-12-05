@@ -20,6 +20,7 @@ public class Robot {
         intake = new Intake(hardwareMap);
         indexer = new Indexer(hardwareMap);
         shooter = new Shooter(hardwareMap);
+        arm = new Arm(hardwareMap);
     }
 
 }

@@ -11,7 +11,6 @@ public class Arm {
 
     private final Servo m_left;
     private final Servo m_right;
-    private double power;
 
     public Arm (HardwareMap hardwareMap) {
         m_left = hardwareMap.get(Servo.class, LEFT_ARM_MOTOR);
@@ -22,16 +21,12 @@ public class Arm {
         m_right.setDirection(Servo.Direction.REVERSE);
     }
 
-    public double stepArm() {
+    public void stepArm(double step) {
        double leftPos = m_left.getPosition();
        double rightPos = m_right.getPosition();
 
        leftPos += 0.01;
        rightPos -= 0.01;
-    }
-
-    public void stopArm() {
-
     }
 
     public ArmLog logging() {

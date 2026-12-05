@@ -74,7 +74,7 @@ public class DriveTrain implements ElectricalSafeguards {
      * move forward
      * @param distance how far the bot needs to go in inches
      */
-    public void moveForward(double distance) {
+    /*public void moveForward(double distance) {
         double radius = (WHEEL_DIAMETER / DistanceUnit.mmPerInch) / 2;
         double circumference = 2 * Math.PI * radius;
         double rotations = distance / circumference;
@@ -100,13 +100,13 @@ public class DriveTrain implements ElectricalSafeguards {
         stop();
         m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-    }
+    }*/
 
     /**
      * turn angles. positive is clockwise, negative is anticlockwise
      * @param angle in degrees
      */
-    public void turn(double angle) {
+    /*public void turn(double angle) {
         double turnCircumference = Math.PI * TRACK_WIDTH;
         double wheelDistance = turnCircumference * (angle / 360.0);
 
@@ -132,7 +132,7 @@ public class DriveTrain implements ElectricalSafeguards {
         stop();
         m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-    }
+    }*/
 
     public boolean isMovementFinished() {
         return !m_left.isBusy() && !m_right.isBusy();
@@ -145,8 +145,10 @@ public class DriveTrain implements ElectricalSafeguards {
         double rightPower = forward - turn;
 
         if (isStalled()) {
-            m_left.setPower(0.0);
-            m_right.setPower(0.0);
+            m_backLeft.setPower(0.0);
+            m_backRight.setPower(0.0);
+            m_frontLeft.setPower(0.0);
+            m_frontRight.setPower(0.0);
             return;
         }
 

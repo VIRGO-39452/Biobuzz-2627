@@ -43,6 +43,7 @@ public class Constants {
     public static final String RIGHT_ARM_MOTOR = "rightArmMotor";
 
     public enum Direction {
-        UP,DOWN
+        UP,
+        DOWN
     }
 }

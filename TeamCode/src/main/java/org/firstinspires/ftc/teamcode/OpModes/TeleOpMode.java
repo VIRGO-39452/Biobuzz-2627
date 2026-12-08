@@ -56,20 +56,21 @@ public class TeleOpMode extends OpMode {
         double strafe = 0;
         double turn = 0;
 
-        boolean analogMode = Math.abs(driveForward) > 0.1 ||
-                Math.abs(driveTurn) > 0.1;
+        boolean analogMode = Math.abs(driveForward) > 0.1
+                || Math.abs(driveTurn) > 0.1
+                || Math.abs(strafeBtn) > 0.1;
+
         if (analogMode) {
             // with L3/R3
-            drive = Math.abs(driveForward) < 0.1 ? 0 : driveForward;
-            turn = Math.abs(driveTurn) < 0.1 ? 0 : driveTurn;
-            strafe = Math.abs(strafeBtn) < 0.1 ? 0 : strafeBtn;
-
+            drive = Math.abs(driveForward) <= 0.1 ? 0 : driveForward;
+            turn = Math.abs(driveTurn) <= 0.1 ? 0 : driveTurn;
+            strafe = Math.abs(strafeBtn) <= 0.1 ? 0 : strafeBtn;
         } else {
+            // R2/L2 with deadzone
+            double triggerDrive = driveForwardTrigger - driveBackwardTrigger;
+            drive = Math.abs(triggerDrive) <= 0.05 ? 0 : triggerDrive;
 
-            // R2/L2
-            drive = driveForwardTrigger - driveBackwardTrigger;
-
-            // d pad overrides trigger movement
+            // d-pad overrides trigger movement
             if (driveSetSpeed) {
                 drive = 0.75;
             } else if (driveReverseSetSpeed) {
@@ -80,7 +81,6 @@ public class TeleOpMode extends OpMode {
             if (turnLeftBumper) {
                 turn -= 0.25;
             }
-
             if (turnRightBumper) {
                 turn += 0.25;
             }
@@ -88,9 +88,7 @@ public class TeleOpMode extends OpMode {
 
         robot.drive.mainDrive(drive, strafe, turn);
 
-        telemetry.addData("Driving Mode:",
-                analogMode ? "Analog" : "Buttons");
-
+        telemetry.addData("Driving Mode:", analogMode ? "Analog" : "Buttons");
         telemetry.addData("Forward:", drive);
         telemetry.addData("Strafe:", strafe);
         telemetry.addData("Turn:", turn);

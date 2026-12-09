@@ -6,8 +6,6 @@ import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
 import static org.firstinspires.ftc.teamcode.Constants.FRONT_LEFT;
 import static org.firstinspires.ftc.teamcode.Constants.FRONT_RIGHT;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
-import static org.firstinspires.ftc.teamcode.Constants.WHEEL_DIAMETER;
-import static org.firstinspires.ftc.teamcode.Constants.TRACK_WIDTH;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
 import static org.firstinspires.ftc.teamcode.Constants.MAX_CURRENT;
 import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_SHUTOFF_SECONDS;
@@ -35,9 +33,14 @@ public class DriveTrain implements ElectricalSafeguards {
     private final DcMotorEx m_backRight;
     private final VoltageSensor m_voltageSensor;
     private final ElapsedTime stallTimer = new ElapsedTime();
-    private final ElapsedTime brownOutTimer = new ElapsedTime();
+    private final ElapsedTime brownoutTimer = new ElapsedTime();
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
+    private final ElapsedTime frontRightStallTimer = new ElapsedTime();
+    private final ElapsedTime frontLeftStallTimer = new ElapsedTime();
+    private final ElapsedTime backRightStallTimer = new ElapsedTime();
+    private final ElapsedTime backLeftStallTimer = new ElapsedTime();
     private boolean inBrownoutState = false;
+    private static final double BROWNOUT_POWER_MULTIPLIER = 0.5;
 
     public DriveTrain(HardwareMap hardwareMap) {
         // to determine voltage
@@ -84,22 +87,31 @@ public class DriveTrain implements ElectricalSafeguards {
                 Math.abs(rotPower), 1
         );
 
-        // run motors
-        m_frontLeft.setPower(fl / denom);
-        m_frontRight.setPower(fr / denom);
-        m_backLeft.setPower(bl / denom);
-        m_backRight.setPower(br / denom);
-
         // safeguards
-        if (isStalled()) {
+
+        boolean brownoutDetected = isBrownout();
+        boolean stalled = isStalled();
+
+        if (brownoutDetected && brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
             stop();
+            return;
         }
 
-        if (isBrownout()) {
-            if (brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
-                stop();
-            }
+        if (stalled) {
+            stop();
+            return;
         }
+
+        double powerMultiplier = brownoutDetected ? BROWNOUT_POWER_MULTIPLIER : 1.0;
+
+
+        // run motors
+        // cut power in half if brownout is detected
+        m_frontLeft.setPower((fl / denom) * powerMultiplier);
+        m_frontRight.setPower((fr / denom) * powerMultiplier);
+        m_backLeft.setPower((bl / denom) * powerMultiplier);
+        m_backRight.setPower((br / denom) * powerMultiplier);
+
     }
 
     public boolean isMovementFinished() {
@@ -118,22 +130,25 @@ public class DriveTrain implements ElectricalSafeguards {
 
     @Override
     public boolean isStalled() {
-        double frontLeftVelocity = Math.abs(m_frontLeft.getVelocity());
-        double frontRightVelocity = Math.abs(m_frontRight.getVelocity());
-        double backLeftVelocity = Math.abs(m_backLeft.getVelocity());
-        double backRightVelocity = Math.abs(m_backRight.getVelocity());
+        // determine whether each motor is stalled individually
+        boolean frontRightStalled = stallingCheck(m_frontRight, frontRightStallTimer);
+        boolean frontLeftStalled = stallingCheck(m_frontLeft, frontLeftStallTimer);
+        boolean backRightStalled = stallingCheck(m_backRight, backRightStallTimer);
+        boolean backLeftStalled = stallingCheck(m_backLeft, backRightStallTimer);
 
-        double frontLeftCurrent = Math.abs(m_frontLeft.getCurrent(CurrentUnit.AMPS));
-        double frontRightCurrent = Math.abs(m_frontRight.getCurrent(CurrentUnit.AMPS));
-        double backLeftCurrent = Math.abs(m_backLeft.getCurrent(CurrentUnit.AMPS));
-        double backRightCurrent = Math.abs(m_backRight.getCurrent(CurrentUnit.AMPS));
+        return frontRightStalled || frontLeftStalled || backRightStalled || backLeftStalled;
 
-        boolean rightCheck = (frontRightCurrent > MAX_CURRENT && frontRightVelocity < MIN_VELOCITY) ||
-                (backRightCurrent > MAX_CURRENT && backRightVelocity < MIN_VELOCITY);
-        boolean leftCheck = (frontLeftCurrent > MAX_CURRENT && frontLeftVelocity < MIN_VELOCITY) ||
-                (backLeftCurrent > MAX_CURRENT && backLeftVelocity < MIN_VELOCITY);
+    }
 
-        if (rightCheck || leftCheck) {
+    // method to determine individual stalling
+    private boolean stallingCheck(DcMotorEx motor, ElapsedTime stallTimer) {
+        double velocity = Math.abs(motor.getVelocity());
+        double current = Math.abs(motor.getCurrent(CurrentUnit.AMPS));
+
+        boolean isMotorMoving = Math.abs(motor.getPower()) > 0.01;
+        boolean stallCondition = isMotorMoving && current > MAX_CURRENT && velocity < MIN_VELOCITY;
+
+        if (stallCondition) {
             return stallTimer.seconds() >= STALL_TIME_SECONDS;
         } else {
             stallTimer.reset();
@@ -147,20 +162,20 @@ public class DriveTrain implements ElectricalSafeguards {
 
         if (!inBrownoutState) {
             if (voltage < MIN_VOLTAGE) {
-                if (brownOutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
+                if (brownoutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
                     inBrownoutState = true;
                     brownoutDurationTimer.reset();
                     return true;
                 }
             } else {
-                brownOutTimer.reset();
+                brownoutTimer.reset();
             }
             return false;
         } else {
             // Stay in brownout until voltage recovers above the recovery threshold
             if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
                 inBrownoutState = false;
-                brownOutTimer.reset();
+                brownoutTimer.reset();
                 return false;
             }
             return true;

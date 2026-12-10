@@ -3,49 +3,61 @@ package org.firstinspires.ftc.teamcode.Logging;
 /**
  * Represents a snapshot of the indexer's current state.
  *
- * <p>This class stores information about the indexer's power
- * and whether it is currently operating. The values are
- * immutable once the log object is created.</p>
+ * <p>This class stores the power and operational state of
+ * both indexer servos. The values are immutable once the
+ * log object is created.</p>
  */
 public class IndexerLog {
 
-    /**
-     * The current power applied to the indexer servo.
-     */
-    private final double power;
+    /** Power applied to the left indexer servo. */
+    private final double leftPower;
 
-    /**
-     * Indicates whether the indexer is currently operating.
-     */
-    private final boolean isOn;
+    /** Power applied to the right indexer servo. */
+    private final double rightPower;
+
+    /** Whether the left indexer servo is operating. */
+    private final boolean isLeftOn;
+
+    /** Whether the right indexer servo is operating. */
+    private final boolean isRightOn;
 
     /**
      * Creates a new indexer log containing the specified state.
      *
-     * @param power the current power applied to the indexer servo
-     * @param isOn  whether the indexer is currently operating
+     * @param leftPower  power applied to the left servo
+     * @param rightPower power applied to the right servo
+     * @param isLeftOn   whether the left servo is operating
+     * @param isRightOn  whether the right servo is operating
      */
-    public IndexerLog(double power, boolean isOn) {
-        this.power = power;
-        this.isOn = isOn;
+    public IndexerLog(
+            double leftPower,
+            double rightPower,
+            boolean isLeftOn,
+            boolean isRightOn
+    ) {
+        this.leftPower = leftPower;
+        this.rightPower = rightPower;
+        this.isLeftOn = isLeftOn;
+        this.isRightOn = isRightOn;
     }
 
-    /**
-     * Returns the power currently applied to the indexer servo.
-     *
-     * @return the indexer's power, ranging from -1.0 to 1.0
-     */
-    public double getPower() {
-        return this.power;
+    /** @return the left servo's power, ranging from -1.0 to 1.0 */
+    public double getLeftPower() {
+        return this.leftPower;
     }
 
-    /**
-     * Returns whether the indexer is currently operating.
-     *
-     * @return {@code true} if the indexer is on;
-     *         {@code false} otherwise
-     */
-    public boolean isOn() {
-        return this.isOn;
+    /** @return the right servo's power, ranging from -1.0 to 1.0 */
+    public double getRightPower() {
+        return this.rightPower;
+    }
+
+    /** @return true if the left servo is operating */
+    public boolean isLeftOn() {
+        return this.isLeftOn;
+    }
+
+    /** @return true if the right servo is operating */
+    public boolean isRightOn() {
+        return this.isRightOn;
     }
 }

@@ -1,41 +1,223 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
-import static org.firstinspires.ftc.teamcode.Constants.LEFT_WHEEL;
-import static org.firstinspires.ftc.teamcode.Constants.RIGHT_WHEEL;
-import static org.firstinspires.ftc.teamcode.Constants.WHEEL_DIAMETER;
-import static org.firstinspires.ftc.teamcode.Constants.TRACK_WIDTH;
+import static org.firstinspires.ftc.teamcode.Constants.BACK_LEFT;
+import static org.firstinspires.ftc.teamcode.Constants.BACK_RIGHT;
+import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
+import static org.firstinspires.ftc.teamcode.Constants.FRONT_LEFT;
+import static org.firstinspires.ftc.teamcode.Constants.FRONT_RIGHT;
+import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
+import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
+import static org.firstinspires.ftc.teamcode.Constants.MAX_CURRENT;
+import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_SHUTOFF_SECONDS;
+import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_TIME_SECONDS;
+import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_RECOVERY_VOLTAGE;
+import static org.firstinspires.ftc.teamcode.Constants.STALL_TIME_SECONDS;
 
 
 import java.lang.Math;
+
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Logging.DriveTrainLog;
 
-public class DriveTrain {
-    private final DcMotorEx m_left;
-    private final DcMotorEx m_right;
+public class DriveTrain implements ElectricalSafeguards {
+    private final DcMotorEx m_frontLeft;
+    private final DcMotorEx m_frontRight;
+
+    private final DcMotorEx m_backLeft;
+    private final DcMotorEx m_backRight;
+    private final VoltageSensor m_voltageSensor;
+    private final ElapsedTime stallTimer = new ElapsedTime();
+    private final ElapsedTime brownoutTimer = new ElapsedTime();
+    private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
+    private final ElapsedTime frontRightStallTimer = new ElapsedTime();
+    private final ElapsedTime frontLeftStallTimer = new ElapsedTime();
+    private final ElapsedTime backRightStallTimer = new ElapsedTime();
+    private final ElapsedTime backLeftStallTimer = new ElapsedTime();
+    private boolean inBrownoutState = false;
+    private static final double BROWNOUT_POWER_MULTIPLIER = 0.5;
 
     public DriveTrain(HardwareMap hardwareMap) {
-        // left wheel
-        m_left = hardwareMap.get(DcMotorEx.class, LEFT_WHEEL);
-        m_left.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
-        m_left.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+        // to determine voltage
+        m_voltageSensor = hardwareMap.get(VoltageSensor.class, CONTROL_HUB);
 
-        // right wheel
-        m_right = hardwareMap.get(DcMotorEx.class, RIGHT_WHEEL);
-        m_right.setDirection(DcMotorEx.Direction.FORWARD); //this is forward since the motor would be mounted the correct way around
-        m_right.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
-        m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+        // backLeft
+        m_backLeft = hardwareMap.get(DcMotorEx.class, BACK_LEFT);
+        m_backLeft.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
+        m_backLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_backLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+
+        // backRight
+        m_backRight = hardwareMap.get(DcMotorEx.class, BACK_RIGHT);
+        m_backRight.setDirection(DcMotorEx.Direction.FORWARD); //this is forward since the motor would be mounted the correct way around
+        m_backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_backRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+
+        // frontLeft
+        m_frontLeft = hardwareMap.get(DcMotorEx.class, FRONT_LEFT);
+        m_frontLeft.setDirection(DcMotorEx.Direction.REVERSE); //this is reversed since the motor would be mounted the other way around?
+        m_frontLeft.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_frontLeft.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
+
+        // frontRight
+        m_frontRight = hardwareMap.get(DcMotorEx.class, FRONT_RIGHT);
+        m_frontRight.setDirection(DcMotorEx.Direction.FORWARD); //this is reversed since the motor would be mounted the other way around?
+        m_frontRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        m_frontRight.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER); //make it runwithencoder if works
     }
 
-    /**
-     * move forward
-     * @param distance how far the bot needs to go in inches
-     */
-    public void moveForward(double distance) {
+    public void mainDrive(double vertMovementPower,
+                          double horizMovementPower,
+                          double rotPower) {
+        // math equations for the wheel powers
+        double fl = vertMovementPower + horizMovementPower + rotPower;
+        double fr = vertMovementPower - horizMovementPower - rotPower;
+        double bl = vertMovementPower - horizMovementPower + rotPower;
+        double br = vertMovementPower + horizMovementPower - rotPower;
+
+        // normalize
+        double denom = Math.max(
+                Math.abs(vertMovementPower) +
+                Math.abs(horizMovementPower) +
+                Math.abs(rotPower), 1
+        );
+
+        // safeguards
+
+        boolean brownoutDetected = isBrownout();
+        boolean stalled = isStalled();
+
+        if (brownoutDetected && brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
+            stop();
+            return;
+        }
+
+        if (stalled) {
+            stop();
+            return;
+        }
+
+        double powerMultiplier = brownoutDetected ? BROWNOUT_POWER_MULTIPLIER : 1.0;
+
+
+        // run motors
+        // cut power in half if brownout is detected
+        m_frontLeft.setPower((fl / denom) * powerMultiplier);
+        m_frontRight.setPower((fr / denom) * powerMultiplier);
+        m_backLeft.setPower((bl / denom) * powerMultiplier);
+        m_backRight.setPower((br / denom) * powerMultiplier);
+
+    }
+
+    public boolean isMovementFinished() {
+        return !m_frontLeft.isBusy() &&
+                !m_frontRight.isBusy() &&
+                !m_backLeft.isBusy() &&
+                !m_backRight.isBusy();
+    }
+
+    public void stop() {
+        m_frontLeft.setPower(0);
+        m_frontRight.setPower(0);
+        m_backLeft.setPower(0);
+        m_backRight.setPower(0);
+    }
+
+    @Override
+    public boolean isStalled() {
+        // determine whether each motor is stalled individually
+        boolean frontRightStalled = stallingCheck(m_frontRight, frontRightStallTimer);
+        boolean frontLeftStalled = stallingCheck(m_frontLeft, frontLeftStallTimer);
+        boolean backRightStalled = stallingCheck(m_backRight, backRightStallTimer);
+        boolean backLeftStalled = stallingCheck(m_backLeft, backRightStallTimer);
+
+        return frontRightStalled || frontLeftStalled || backRightStalled || backLeftStalled;
+
+    }
+
+    // method to determine individual stalling
+    private boolean stallingCheck(DcMotorEx motor, ElapsedTime stallTimer) {
+        double velocity = Math.abs(motor.getVelocity());
+        double current = Math.abs(motor.getCurrent(CurrentUnit.AMPS));
+
+        boolean isMotorMoving = Math.abs(motor.getPower()) > 0.01;
+        boolean stallCondition = isMotorMoving && current > MAX_CURRENT && velocity < MIN_VELOCITY;
+
+        if (stallCondition) {
+            return stallTimer.seconds() >= STALL_TIME_SECONDS;
+        } else {
+            stallTimer.reset();
+            return false;
+        }
+    }
+
+    @Override
+    public boolean isBrownout() {
+        double voltage = getVoltage();
+
+        if (!inBrownoutState) {
+            if (voltage < MIN_VOLTAGE) {
+                if (brownoutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
+                    inBrownoutState = true;
+                    brownoutDurationTimer.reset();
+                    return true;
+                }
+            } else {
+                brownoutTimer.reset();
+            }
+            return false;
+        } else {
+            // Stay in brownout until voltage recovers above the recovery threshold
+            if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
+                inBrownoutState = false;
+                brownoutTimer.reset();
+                return false;
+            }
+            return true;
+        }
+    }
+
+    @Override
+    public double getVoltage() {
+        return m_voltageSensor.getVoltage();
+    }
+
+    @Override
+    public double getCurrent() {
+        double leftCurrent = Math.abs(m_frontLeft.getCurrent(CurrentUnit.AMPS)) +
+                Math.abs(m_backLeft.getCurrent(CurrentUnit.AMPS));
+        double rightCurrent = Math.abs(m_frontRight.getCurrent(CurrentUnit.AMPS)) +
+                Math.abs(m_backRight.getCurrent(CurrentUnit.AMPS));
+
+        return leftCurrent + rightCurrent;
+    }
+
+
+    public DriveTrainLog logging() {
+        double frontLeftPower = m_frontLeft.getPower();
+        double frontRightPower = m_frontRight.getPower();
+        double backLeftPower = m_backLeft.getPower();
+        double backRightPower = m_backRight.getPower();
+
+        return new DriveTrainLog(
+                frontLeftPower,
+                frontRightPower,
+                backLeftPower,
+                backRightPower
+        );
+    }
+}
+
+/**
+ * move forward
+ * @param distance how far the bot needs to go in inches
+ */
+    /*public void moveForward(double distance) {
         double radius = (WHEEL_DIAMETER / DistanceUnit.mmPerInch) / 2;
         double circumference = 2 * Math.PI * radius;
         double rotations = distance / circumference;
@@ -61,13 +243,13 @@ public class DriveTrain {
         stop();
         m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-    }
+    }*/
 
-    /**
-     * turn angles. positive is clockwise, negative is anticlockwise
-     * @param angle in degrees
-     */
-    public void turn(double angle) {
+/**
+ * turn angles. positive is clockwise, negative is anticlockwise
+ * @param angle in degrees
+ */
+    /*public void turn(double angle) {
         double turnCircumference = Math.PI * TRACK_WIDTH;
         double wheelDistance = turnCircumference * (angle / 360.0);
 
@@ -93,45 +275,40 @@ public class DriveTrain {
         stop();
         m_left.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         m_right.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-    }
+    }*/
 
-    public boolean isMovementFinished() {
-        return !m_left.isBusy() && !m_right.isBusy();
-    }
-
-    //check documentation for how this drive works
-    public void arcadeDrive(double forward, double turn) {
-        double leftPower = forward + turn;
-        double rightPower = forward - turn;
-
-        double max = Math.max(Math.abs(leftPower), Math.abs(rightPower));
-
-        if (max > 1.0) {
-            leftPower /= max;
-            rightPower /= max;
-        }
-
-        m_left.setPower(leftPower);
-        m_right.setPower(rightPower);
-
-    }
-
-    public void stop() {
-        m_left.setPower(0);
-        m_right.setPower(0);
-    }
-
-    // TODO verify if encoders are used in this subsystem to add stalling and brownout detection
-
-    public DriveTrainLog logging() {
-        double leftPower = m_left.getPower(); //assigns the left motor's power (-1.0 to 1.0) to a double leftPower
-        double rightPower = m_right.getPower(); //assigns the right motor's power (-1.0 to 1.0) to a double rightPower
-
-        return new DriveTrainLog(
-                leftPower,
-                rightPower,
-                rightPower != 0,   //yes or no is the right wheel powered
-                leftPower != 0     //yes or no is the left wheel powered
-        );
-    }
-}
+//    //check documentation for how this drive works
+//    public void arcadeDrive(double forward, double turn) {
+//
+//        double leftPower = forward + turn;
+//        double rightPower = forward - turn;
+//
+//        if (isStalled()) {
+//            m_backLeft.setPower(0.0);
+//            m_backRight.setPower(0.0);
+//            m_frontLeft.setPower(0.0);
+//            m_frontRight.setPower(0.0);
+//            return;
+//        }
+//
+//        if (isBrownout()) {
+//            if (brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
+//                stop();
+//                return;
+//            } else {
+//                leftPower *= 0.5;
+//                rightPower *= 0.5;
+//            }
+//        }
+//
+//        double max = Math.max(Math.abs(leftPower), Math.abs(rightPower));
+//
+//        if (max > 1.0) {
+//            leftPower /= max;
+//            rightPower /= max;
+//        }
+//
+//        m_left.setPower(leftPower);
+//        m_right.setPower(rightPower);
+//
+//    }

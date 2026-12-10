@@ -1,5 +1,10 @@
 package org.firstinspires.ftc.teamcode.OpModes;
 
+import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
+
+import org.firstinspires.ftc.teamcode.Constants;
+import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
+import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Utils;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -7,7 +12,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 @TeleOp(name = "Main TeleOp")
 public class TeleOpMode extends OpMode {
 
-    private org.firstinspires.ftc.teamcode.Robot robot;
+    private Robot robot;
     private boolean indexerFeeding = false;
 
     @Override
@@ -19,44 +24,53 @@ public class TeleOpMode extends OpMode {
 
     @Override
     public void loop() {
+
+
         // button presses
         double driveForward = -gamepad1.left_stick_y; // up and down for forwards and backwards
-        double driveTurn = gamepad1.right_stick_x; // left and right for turning
+        double strafeBtn = gamepad1.left_stick_x;
+        double driveTurn = gamepad1.right_stick_x * 0.75; // left and right for turning, x0.75 is to reduce sensitivity
         boolean intakeIsReversed = gamepad2.left_bumper;
         float intakeTrigger = gamepad2.left_trigger;
         float shooterIndexerKey = gamepad2.right_trigger;
-        double shooterTargetRPM = (double) shooterIndexerKey * Utils.calculateActualRPM(1250);
+        double shooterTargetRPM = (double) shooterIndexerKey * Utils.calculateActualRPM(TARGET_TPS);
         boolean shooterIndexerTurbo = gamepad2.right_bumper;
-        double indexerPower = -0.65;
+        double indexerPower = 1;
 
         boolean driveSetSpeed = gamepad1.dpad_up;
         boolean driveReverseSetSpeed = gamepad1.dpad_down;
-        boolean reverseShooter = gamepad2.x;
-        boolean reverseIndexer = gamepad2.a;
-        double turboTargetRPM = Utils.calculateActualRPM(1250.0);
+        boolean reverseShooter = gamepad2.b; // circle, reverse shooter
+        boolean reverseIndexer = gamepad2.x; // square, reverse indexer
+        double turboTargetRPM = Utils.calculateActualRPM(TARGET_TPS);
 
         float driveBackwardTrigger = gamepad1.left_trigger;
         float driveForwardTrigger = gamepad1.right_trigger;
         boolean turnLeftBumper = gamepad1.left_bumper;
         boolean turnRightBumper = gamepad1.right_bumper;
 
+        boolean armButtonPressed = gamepad2.y; // triangle, normal arm
+        boolean armButtonReversed = gamepad2.a; // cross, reverse arm
+
         // DriveTrain
         double drive = 0;
+        double strafe = 0;
         double turn = 0;
 
-        boolean analogMode = Math.abs(driveForward) > 0.1 ||
-                Math.abs(driveTurn) > 0.1;
+        boolean analogMode = Math.abs(driveForward) > 0.1
+                || Math.abs(driveTurn) > 0.1
+                || Math.abs(strafeBtn) > 0.1;
+
         if (analogMode) {
             // with L3/R3
-            drive = Math.abs(driveForward) < 0.1 ? 0 : driveForward;
-            turn = Math.abs(driveTurn) < 0.1 ? 0 : driveTurn;
-
+            drive = Math.abs(driveForward) <= 0.1 ? 0 : driveForward;
+            turn = Math.abs(driveTurn) <= 0.1 ? 0 : driveTurn;
+            strafe = Math.abs(strafeBtn) <= 0.1 ? 0 : strafeBtn;
         } else {
+            // R2/L2 with deadzone
+            double triggerDrive = driveForwardTrigger - driveBackwardTrigger;
+            drive = Math.abs(triggerDrive) <= 0.05 ? 0 : triggerDrive;
 
-            // R2/L2
-            drive = driveForwardTrigger - driveBackwardTrigger;
-
-            // d pad overrides trigger movement
+            // d-pad overrides trigger movement
             if (driveSetSpeed) {
                 drive = 0.75;
             } else if (driveReverseSetSpeed) {
@@ -67,21 +81,16 @@ public class TeleOpMode extends OpMode {
             if (turnLeftBumper) {
                 turn -= 0.25;
             }
-
             if (turnRightBumper) {
                 turn += 0.25;
             }
         }
 
-        drive = Math.max(-1, Math.min(1, drive));
-        turn = Math.max(-1, Math.min(1, turn));
+        robot.drive.mainDrive(drive, strafe, turn);
 
-        robot.drive.arcadeDrive(drive, turn);
-
-        telemetry.addData("Driving Mode:",
-                analogMode ? "Analog" : "Buttons");
-
+        telemetry.addData("Driving Mode:", analogMode ? "Analog" : "Buttons");
         telemetry.addData("Forward:", drive);
+        telemetry.addData("Strafe:", strafe);
         telemetry.addData("Turn:", turn);
 
         // Intake
@@ -98,14 +107,16 @@ public class TeleOpMode extends OpMode {
         // Shooter + Indexer
         if (shooterIndexerTurbo) {
             robot.shooter.runShooter(Utils.calculateActualRPM(1250.0));
-            robot.indexer.startIndexer(-1); // full power
+            robot.indexer.startIndexer(indexerPower, indexerPower);
 
             double realPower = robot.shooter.logging().getPower();
             double actualRPM = Math.abs(Utils.calculateActualRPM(robot.shooter.logging().getSpeed()));
-            double currentIndexerPower = robot.indexer.logging().getPower();
+            double currentLeftIndexerPower = robot.indexer.logging().getLeftPower();
+            double currentRightIndexerPower = robot.indexer.logging().getRightPower();
 
-            telemetry.addData("Indexer Power:", currentIndexerPower);
-            telemetry.addData("Indexer Reversed (unexpected)?:", currentIndexerPower > 0);
+            telemetry.addData("Indexer Left Power:", currentLeftIndexerPower);
+            telemetry.addData("Indexer Right Power:", currentRightIndexerPower);
+            telemetry.addData("Indexer Reversed (unexpected)?:", currentLeftIndexerPower > 0);
             telemetry.addData("Shooter Power:", realPower);
             telemetry.addData("Reversed (unexpected)?:", realPower > 0);
             telemetry.addData("Target RPM:", turboTargetRPM);
@@ -125,13 +136,17 @@ public class TeleOpMode extends OpMode {
             telemetry.addData("Actual RPM:", actualRPM);
             telemetry.addData("RPM Error:", shooterTargetRPM - actualRPM);
             telemetry.addData("Ready to Feed:", indexerFeeding);
+            telemetry.addData("Shooter Voltage:", robot.shooter.getVoltage());
+            telemetry.addData("Shooter Current:", robot.shooter.getCurrent());
 
             if (indexerFeeding) {
-                robot.indexer.startIndexer(indexerPower * shooterIndexerKey);
+                robot.indexer.startIndexer(indexerPower, indexerPower);
 
-                double currentIndexerPower = robot.indexer.logging().getPower();
-                telemetry.addData("Indexer Power:", currentIndexerPower);
-                telemetry.addData("Indexer Reversed (unexpected)?:", currentIndexerPower > 0);
+                double currentLeftIndexerPower = robot.indexer.logging().getLeftPower();
+                double currentRightIndexerPower = robot.indexer.logging().getRightPower();
+                telemetry.addData("Left Indexer Power:", currentLeftIndexerPower);
+                telemetry.addData("Right Indexer Power:", currentRightIndexerPower);
+                telemetry.addData("Indexer Reversed (unexpected)?:", currentLeftIndexerPower > 0);
             } else {
                 robot.indexer.stop();
             }
@@ -139,7 +154,7 @@ public class TeleOpMode extends OpMode {
             indexerFeeding = false;
 
             if (reverseIndexer) {
-                robot.indexer.startIndexer(-indexerPower);
+                robot.indexer.startIndexer(indexerPower, indexerPower);
             } else robot.indexer.stop();
 
             if (reverseShooter) {
@@ -151,7 +166,37 @@ public class TeleOpMode extends OpMode {
             robot.indexer.stop();
         }
 
+        if (robot.shooter.isBrownout()) {
+            telemetry.addLine("Motor is experiencing brownout in Shooter");
+            telemetry.addData("Current:", robot.shooter.getCurrent());
+            telemetry.addData("Voltage:", robot.shooter.getVoltage());
+        } else if (robot.shooter.isStalled()) {
+            telemetry.addLine("Motor is stalling in Shooter");
+            telemetry.addData("Current:", robot.shooter.getCurrent());
+            telemetry.addData("Voltage:", robot.shooter.getVoltage());
+        }
+
+        if (robot.drive.isStalled()) {
+            telemetry.addLine("Motor is experiencing stalling in DriveTrain");
+            telemetry.addData("Combined Current:", robot.drive.getCurrent());
+            telemetry.addData("Voltage:", robot.drive.getVoltage());
+        } else if (robot.drive.isBrownout()) {
+            telemetry.addLine("Motor is experiencing brownout in DriveTrain");
+            telemetry.addData("Combined Current:", robot.drive.getCurrent());
+            telemetry.addData("Voltage:", robot.drive.getVoltage());
+        }
+
+        // Arm
+        if (armButtonPressed){
+            robot.arm.stepArm(Constants.Direction.DOWN);
+        }
+
+        else if (armButtonReversed){
+            robot.arm.stepArm(Constants.Direction.UP);
+        }
+
         telemetry.update(); // :D
+
     }
 
     @Override

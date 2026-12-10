@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_RECOVERY_VOLTAGE;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_CURRENT;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
@@ -19,6 +20,7 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Logging.ShooterLog;
+import org.firstinspires.ftc.teamcode.Utils;
 
 public class Shooter implements ElectricalSafeguards {
 
@@ -26,8 +28,11 @@ public class Shooter implements ElectricalSafeguards {
     private final VoltageSensor m_voltageSensor;
     private final ElapsedTime stallTimer = new ElapsedTime();
     private final ElapsedTime brownOutTimer = new ElapsedTime();
+    private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private boolean wasRunning = false;
     private final double TPR = 537.7;
+    private final ElapsedTime runTime = new ElapsedTime();
+    private boolean inBrownoutState = false;
 
     /**
      * make a new shooter subsystem
@@ -38,7 +43,7 @@ public class Shooter implements ElectricalSafeguards {
         m_yellowjacket = hardwareMap.get(DcMotorEx.class, YELLOW_JACKET_SHOOTER);
         m_voltageSensor = hardwareMap.get(VoltageSensor.class, CONTROL_HUB);
         m_yellowjacket.setDirection(DcMotorEx.Direction.FORWARD); // TODO verify direction
-        m_yellowjacket.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.FLOAT);
+        m_yellowjacket.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_yellowjacket.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
     }
 
@@ -80,7 +85,7 @@ public class Shooter implements ElectricalSafeguards {
         }
 
         double ticksPerSecond = (targetRPM * TPR) / 60.0;
-        m_yellowjacket.setVelocity(-2 * ticksPerSecond);
+        m_yellowjacket.setVelocity(-ticksPerSecond);
     }
 
     public void stopShooter() {
@@ -97,7 +102,7 @@ public class Shooter implements ElectricalSafeguards {
 
         // have yet to clarify the values for min/max voltage and min/max current
 
-        if (current < MIN_CURRENT && velocity < MIN_VELOCITY) {
+        if (current > MIN_CURRENT && velocity < MIN_VELOCITY) {
             return stallTimer.seconds() >= STALL_TIME_SECONDS;
         } else {
             stallTimer.reset();
@@ -120,18 +125,28 @@ public class Shooter implements ElectricalSafeguards {
     @Override
     public boolean isBrownout() {
         double voltage = getVoltage();
-        double current = getCurrent();
-        double velocity = Math.abs(m_yellowjacket.getVelocity());
 
-        boolean brownOutCheck = current > MAX_CURRENT && voltage < MIN_VOLTAGE && velocity < MIN_VELOCITY;
-
-        if (brownOutCheck) {
-            return brownOutTimer.seconds() >= BROWNOUT_TIME_SECONDS;
+        if (!inBrownoutState) {
+            if (voltage < MIN_VOLTAGE) {
+                if (brownOutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
+                    inBrownoutState = true;
+                    brownoutDurationTimer.reset();
+                    return true;
+                } else {
+                    brownOutTimer.reset();
+                }
+                return false;
+            } else {
+                if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
+                    inBrownoutState = false;
+                    brownOutTimer.reset();
+                    return false;
+                }
+                return true;
+            }
         } else {
-            brownOutTimer.reset();
             return false;
         }
-
     }
 
     /**
@@ -147,7 +162,6 @@ public class Shooter implements ElectricalSafeguards {
                 power,
                 Math.abs(power) > 0.001,
                 m_yellowjacket.getVelocity()
-
         );
     }
 }

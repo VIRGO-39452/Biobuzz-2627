@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.OpModes;
+package org.firstinspires.ftc.teamcode;
 
 import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
@@ -16,17 +16,15 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import org.firstinspires.ftc.teamcode.pedro.Constants;
-
-@Autonomous(name = "Start In Front Of Hive", group = "Autonomous")
-public class StartInFrontOfHive extends LinearOpMode {
+@Autonomous(name = "AutoPath", group = "Autonomous")
+public class AutoPath extends LinearOpMode {
 
     private Follower follower;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(32.3173, 8.5265, 90);
-    private final Pose path1 = poseFactory.of(56.3173, 15.6515, 270);
+    private final Pose start = poseFactory.of(32.3173, 8.5265, -90);
+    private final Pose path1 = poseFactory.of(56.3173, 15.6515, -90);
     private final Pose point2Start = poseFactory.of(56.3173, 15.6515, 270);
     private final Pose point2 = poseFactory.of(9.2579, 91.7981, 0);
     private final Pose point2Control1 = poseFactory.of(12.6485, 37.8959, 0);
@@ -74,17 +72,3 @@ public class StartInFrontOfHive extends LinearOpMode {
         return Paths.curve(point2Start, point2Control1, point2).linear(point2Start, point2);
     }
 }
-
-//public void runPowerTime(double targetRPM, double time) {
-//        runTime.reset();
-//
-//        while (opModeIsActive() && runTime.seconds() < time) {
-//            robot.shooter.runShooter(targetRPM + 10);
-//
-//            if (runTime.seconds() >= 0.5) {
-//                robot.indexer.startIndexer(1,1);
-//            }
-//        }
-//        robot.shooter.stopShooter();
-//        robot.indexer.stop();
-//    }

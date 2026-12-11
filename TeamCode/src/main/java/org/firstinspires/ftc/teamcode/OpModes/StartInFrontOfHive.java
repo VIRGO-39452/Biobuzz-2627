@@ -1,93 +1,90 @@
 package org.firstinspires.ftc.teamcode.OpModes;
 
-import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
+import static com.pedropathing.api.Paths.*;
+import com.pedropathing.api.Paths;
 
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.*;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.Utils;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "Start in front of hive", group = "Autonomous")
+@Autonomous(name = "Start In Front Of Hive", group = "Autonomous")
 public class StartInFrontOfHive extends LinearOpMode {
-    private Robot robot;
-    private final ElapsedTime runTime = new ElapsedTime();
 
-    private enum States {
-        DRIVE_TURN_1,
-        DRIVE_TURN_2,
-        DRIVE_TURN_3,
-        SHOOT,
-        END
+    private Follower follower;
 
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    private final Pose start = poseFactory.of(32.3173, 8.5265, 90);
+    private final Pose path1 = poseFactory.of(56.3173, 15.6515, 270);
+    private final Pose point2Start = poseFactory.of(56.3173, 15.6515, 270);
+    private final Pose point2 = poseFactory.of(9.2579, 91.7981, 0);
+    private final Pose point2Control1 = poseFactory.of(12.6485, 37.8959, 0);
+
+    // Autonomous routine
+    public Command autoRoutine() {
+        return sequential(
+                follow(follower, path1()),
+                follow(follower, path2())
+        );
     }
-
-    private States steps;
 
     @Override
-    public void runOpMode() throws InterruptedException {
-        robot = new Robot(hardwareMap);
-        steps = States.DRIVE_TURN_1;
+    public void runOpMode() {
+        Scheduler.reset();
+        follower = Constants.create(hardwareMap);
+        follower.setPose(start);
+        follower.update();
 
         waitForStart();
+        schedule(autoRoutine());
 
-        while(opModeIsActive()) {
+        while (opModeIsActive()) {
+            follower.update();
+            Scheduler.execute();
 
-            if (steps == States.DRIVE_TURN_1) {
-                robot.drive.moveForward(-5);
-                robot.drive.turn(30.0);
-                robot.drive.moveForward(-5);
+            telemetry.addData("x", follower.pose().x());
+            telemetry.addData("y", follower.pose().y());
+            telemetry.addData("heading", follower.pose().heading());
 
-                if (robot.drive.isMovementFinished()) {
-                    steps = States.SHOOT;
-                }
-
-            } else if (steps == States.SHOOT) {
-
-                runPowerTime(Utils.calculateActualRPM(TARGET_TPS), 7.5);
-
-                if (robot.drive.isMovementFinished()) {
-                    steps = States.DRIVE_TURN_2;
-                }
-            } else if (steps == States.DRIVE_TURN_2) {
-                robot.drive.moveForward(7);
-                robot.drive.turn(-34.0);
-                robot.drive.moveForward(-70);
-
-                if (robot.drive.isMovementFinished()) {
-                    steps = States.DRIVE_TURN_3;
-                }
-            } else if (steps == States.DRIVE_TURN_3) {
-                robot.drive.turn(-90);
-                robot.drive.moveForward(-20);
-
-                if (robot.drive.isMovementFinished()) {
-                    steps = States.END;
-                }
-            } else {
-                robot.drive.stop();
-                robot.indexer.stop();
-                robot.shooter.stopShooter();
+            if (follower.currentPath() != null) {
+                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
+                telemetry.addData("Path number", follower.pathIndex());
             }
+
+            telemetry.update();
         }
-
-        robot.drive.stop();
-        robot.indexer.stop();
-        robot.shooter.stopShooter();
-    }
-    public void runPowerTime(double targetRPM, double time) {
-        runTime.reset();
-
-        while (opModeIsActive() && runTime.seconds() < time) {
-            robot.shooter.runShooter(targetRPM + 10);
-
-            if (runTime.seconds() >= 0.5) {
-                robot.indexer.startIndexer(1,1);
-            }
-        }
-        robot.shooter.stopShooter();
-        robot.indexer.stop();
     }
 
+    public Path path1() {
+        return Paths.line(start, path1).linear(start, path1);
+    }
+
+    public Path path2() {
+        return Paths.curve(point2Start, point2Control1, point2).linear(point2Start, point2);
+    }
 }
+
+//public void runPowerTime(double targetRPM, double time) {
+//        runTime.reset();
+//
+//        while (opModeIsActive() && runTime.seconds() < time) {
+//            robot.shooter.runShooter(targetRPM + 10);
+//
+//            if (runTime.seconds() >= 0.5) {
+//                robot.indexer.startIndexer(1,1);
+//            }
+//        }
+//        robot.shooter.stopShooter();
+//        robot.indexer.stop();
+//    }

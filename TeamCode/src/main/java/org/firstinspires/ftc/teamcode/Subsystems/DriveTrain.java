@@ -134,7 +134,7 @@ public class DriveTrain implements ElectricalSafeguards {
         boolean frontRightStalled = stallingCheck(m_frontRight, frontRightStallTimer);
         boolean frontLeftStalled = stallingCheck(m_frontLeft, frontLeftStallTimer);
         boolean backRightStalled = stallingCheck(m_backRight, backRightStallTimer);
-        boolean backLeftStalled = stallingCheck(m_backLeft, backRightStallTimer);
+        boolean backLeftStalled = stallingCheck(m_backLeft, backLeftStallTimer);
 
         return frontRightStalled || frontLeftStalled || backRightStalled || backLeftStalled;
 

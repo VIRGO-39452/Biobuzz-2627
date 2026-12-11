@@ -8,12 +8,14 @@ import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
-import com.pedropathing.revhub.localizers.PinpointConfig;
-import com.pedropathing.revhub.localizers.PinpointLocalizer;
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.pedropathing.revhub.localizers.RevHubIMU;
+import com.pedropathing.revhub.localizers.ThreeWheelIMUConfig;
+import com.pedropathing.revhub.localizers.ThreeWheelIMULocalizer;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
+// all numbers are subject to change and need to be configured
 public class Constants {
     public static MecanumConfig drivetrainConfig = new MecanumConfig(
             c -> {
@@ -31,15 +33,32 @@ public class Constants {
             }
     );
 
-    public static PinpointConfig localizerConfig = new PinpointConfig(
-            c -> {
-                c.name.set("pinpoint");
-                c.xPodOffset.set(0.0);   // placeholder, measure yours
-                c.yPodOffset.set(-0.0);  // placeholder, measure yours
-                c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-                c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
-            }
-    );
+    public static ThreeWheelIMUConfig localizerConfig =
+            new ThreeWheelIMUConfig(c -> {
+
+                // Encoder ports
+                c.leftEncoderName.set("left_odometer");
+                c.rightEncoderName.set("right_odometer");
+                c.strafeEncoderName.set("perp_odometer");
+
+                // IMU
+                c.imuName.set("imu");
+
+                c.imu.set(new RevHubIMU(
+                        new RevHubOrientationOnRobot(
+                                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
+                                RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD
+                        )
+                ));
+
+                // Pod offsets: placeholders, inches
+                c.leftPodY.set(0.0);
+                c.rightPodY.set(0.0);
+                c.strafePodX.set(0.0);
+
+                // Encoder directions: placeholders
+                // Determine these using Pedro's tuner.
+            });
 
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
@@ -69,7 +88,7 @@ public class Constants {
 
     public static Follower create(HardwareMap h) {
         return new Follower(
-                new PinpointLocalizer(h, localizerConfig),
+                new ThreeWheelIMULocalizer(h, localizerConfig),
                 new Mecanum(h, drivetrainConfig),
                 new Foresight(foresightConfig)
         );

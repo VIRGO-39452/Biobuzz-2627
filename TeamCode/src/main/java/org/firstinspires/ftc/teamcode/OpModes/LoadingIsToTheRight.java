@@ -1,75 +1,74 @@
-// i coded this at 1 am im going crazy
 package org.firstinspires.ftc.teamcode.OpModes;
 
+import static com.pedropathing.api.Paths.*;
+import com.pedropathing.api.Paths;
+
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.*;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Robot;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "Loading is to the right", group = "Autonomous")
+@Autonomous(name = "Loading Is To The Right", group = "Autonomous")
 public class LoadingIsToTheRight extends LinearOpMode {
-    private Robot robot;
-    private final ElapsedTime timer = new ElapsedTime();
-    private double up, right;
+    private Follower follower;
 
-    private enum STATES {
-        FORWARD,
-        TURN,
-        BACKUP,
-        END
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    private final Pose start = poseFactory.of(32.7501, 132.0936, 270);
+    private final Pose path1 = poseFactory.of(32.6348, 113.6929, 0);
+    private final Pose point2Start = poseFactory.of(32.6348, 113.6929, 0);
+    private final Pose point2 = poseFactory.of(11.5403, 121.1781, 0);
+
+    // Autonomous routine
+    public Command autoRoutine() {
+        return sequential(
+                follow(follower, path1()),
+                follow(follower, path2())
+        );
     }
 
     @Override
     public void runOpMode() {
-
-        // start
-        robot = new Robot(hardwareMap);
-        up = 17;
-        right = 15;
-        STATES state = STATES.FORWARD;
-
-        telemetry.addLine("Loading is to the right INIT");
-        telemetry.update(); // hi jasmin :D
+        Scheduler.reset();
+        follower = Constants.create(hardwareMap);
+        follower.setPose(start);
+        follower.update();
 
         waitForStart();
-        if (!opModeIsActive()) return;
-        timer.reset();
+        schedule(autoRoutine());
 
-        try {
-            while (opModeIsActive() && state != STATES.END) {
-                if (timer.seconds() >= 30) {
-                    telemetry.addLine("LoadingRight timed out");
-                    telemetry.update();
-                    break;
-                }
+        while (opModeIsActive()) {
+            follower.update();
+            Scheduler.execute();
 
-                // lowkenuinely smart
-                switch (state) {
-                    case FORWARD:
-                        robot.drive.moveForward(up);
-                        state = STATES.TURN;
-                        break;
+            telemetry.addData("x", follower.pose().x());
+            telemetry.addData("y", follower.pose().y());
+            telemetry.addData("heading", follower.pose().heading());
 
-                    case TURN:
-                        robot.drive.turn(-90);
-                        state = STATES.BACKUP;
-                        break;
-
-                    case BACKUP:
-                        robot.drive.moveForward(-right);
-                        state = STATES.END;
-                        break;
-                }
+            if (follower.currentPath() != null) {
+                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
+                telemetry.addData("Path number", follower.pathIndex());
             }
 
-            if (opModeIsActive() && state == STATES.END) {
-                telemetry.addLine("LoadingIsToTheRight complete!");
-                telemetry.update();
-            }
-
-        } finally {
-            robot.drive.stop();
+            telemetry.update();
         }
+    }
+
+    public Path path1() {
+        return Paths.line(start, path1).linear(start, path1);
+    }
+
+    public Path path2() {
+        return Paths.line(point2Start, point2).linear(point2Start, point2);
     }
 }

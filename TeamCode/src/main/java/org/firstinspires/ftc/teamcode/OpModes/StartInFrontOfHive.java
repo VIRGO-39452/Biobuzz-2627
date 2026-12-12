@@ -13,15 +13,26 @@ import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.*;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
+
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@Autonomous(name = "Start In Front Of Hive", group = "Autonomous")
+@Autonomous(name = "Start In Front of Hive", group = "Autonomous")
 public class StartInFrontOfHive extends LinearOpMode {
-
+    private Robot robot;
     private Follower follower;
+    private final ElapsedTime autoTimer = new ElapsedTime();
+    private final ElapsedTime mechanismTimer = new ElapsedTime();
+
+    private static final double AUTO_DURATION = 30.0;
+    private static final double SPIN_TIME = 0.5;
+    private static final double SHOOTING_TIME = 3.0;
+    private Command activeCommand;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -32,30 +43,46 @@ public class StartInFrontOfHive extends LinearOpMode {
     private final Pose point2Control1 = poseFactory.of(12.6485, 37.8959, 0);
 
     // Autonomous routine
-    public Command autoRoutine() {
-        return sequential(
-                follow(follower, path1()),
-                follow(follower, path2())
-        );
-    }
 
     @Override
     public void runOpMode() {
         Scheduler.reset();
+        robot = new Robot(hardwareMap);
+
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
 
-        waitForStart();
-        schedule(autoRoutine());
+        telemetry.addLine("Autonomous Initialized");
+        telemetry.update();
 
-        while (opModeIsActive()) {
+        waitForStart();
+
+        if (isStopRequested()) {
+            return;
+        }
+
+        autoTimer.reset();
+
+        activeCommand = autoRoutine();
+        schedule(activeCommand);
+
+        while (opModeIsActive()
+            && autoTimer.seconds() < AUTO_DURATION
+            && Scheduler.isScheduled(activeCommand)) {
+
             follower.update();
             Scheduler.execute();
 
-            telemetry.addData("x", follower.pose().x());
-            telemetry.addData("y", follower.pose().y());
-            telemetry.addData("heading", follower.pose().heading());
+            telemetry.addData("Time: ", autoTimer.seconds());
+            telemetry.addData(
+                    "Time Remaining: ",
+                    Math.max(0, AUTO_DURATION - autoTimer.seconds())
+            );
+
+            telemetry.addData("x:", follower.pose().x());
+            telemetry.addData("y:", follower.pose().y());
+            telemetry.addData("Heading:", follower.pose().heading());
 
             if (follower.currentPath() != null) {
                 telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
@@ -63,7 +90,74 @@ public class StartInFrontOfHive extends LinearOpMode {
             }
 
             telemetry.update();
+
+            idle();
         }
+
+        if (activeCommand != null && Scheduler.isScheduled(activeCommand)) {
+
+            Scheduler.cancel(activeCommand);
+        }
+
+        stopMechanisms();
+    }
+
+    public Command autoRoutine() {
+        return sequential(
+                follow(follower, path1()),
+                shootingRoutine(),
+                follow(follower, path2())
+        );
+    }
+
+    public Command shootingRoutine() {
+
+        return sequential(
+
+                Command.build()
+                        .setStart(mechanismTimer::reset)
+
+                        .setExecute(() ->
+                                robot.shooter.runShooter(
+                                        TARGET_TPS
+                                )
+                        )
+
+                        .setDone(() ->
+                                mechanismTimer.seconds() >= SPIN_TIME
+                        )
+
+                        .setEnd(endCondition -> {
+
+                        }),
+
+                Command.build()
+                        .setStart(mechanismTimer::reset)
+
+                        .setExecute(() -> {
+
+                            // Maintain shooter velocity
+                            robot.shooter.runShooter(
+                                    TARGET_TPS
+                            );
+
+                            // Feed game elements
+                            robot.indexer.startIndexer(1, 1);
+                        })
+
+                        .setDone(() ->
+                                mechanismTimer.seconds() >= SHOOTING_TIME
+                        )
+
+                        .setEnd(endCondition -> {
+                            stopMechanisms();
+                        })
+        );
+    }
+
+    private void stopMechanisms() {
+        robot.indexer.stop();
+        robot.shooter.stopShooter();
     }
 
     public Path path1() {
@@ -73,19 +167,5 @@ public class StartInFrontOfHive extends LinearOpMode {
     public Path path2() {
         return Paths.curve(point2Start, point2Control1, point2).linear(point2Start, point2);
     }
-
 }
 
-//public void runPowerTime(double targetRPM, double time) {
-//        runTime.reset();
-//
-//        while (opModeIsActive() && runTime.seconds() < time) {
-//            robot.shooter.runShooter(targetRPM + 10);
-//
-//            if (runTime.seconds() >= 0.5) {
-//                robot.indexer.startIndexer(1,1);
-//            }
-//        }
-//        robot.shooter.stopShooter();
-//        robot.indexer.stop();
-//    }

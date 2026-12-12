@@ -3,13 +3,18 @@ package org.firstinspires.ftc.teamcode.OpModes;
 import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
 
 import org.firstinspires.ftc.teamcode.Constants;
+import org.firstinspires.ftc.teamcode.Logging.OpModeStorage;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.Utils;
 
+import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.Follower;
+import com.pedropathing.follower.ManualDrive;
+import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
+// TODO fix safeguards
 @TeleOp(name = "Main TeleOp")
 public class TeleOpMode extends OpMode {
 
@@ -19,9 +24,26 @@ public class TeleOpMode extends OpMode {
 
     @Override
     public void init() {
-        robot = new org.firstinspires.ftc.teamcode.Robot(hardwareMap);
+        robot = new Robot(hardwareMap);
+
+        follower = org.firstinspires.ftc.teamcode.pedro.Constants
+                .create(hardwareMap);
+
         telemetry.addLine("TeleOp initialized");
+        telemetry.addLine("PedroPathing initialized");
+        telemetry.addLine("Field-centric mode enabled");
         telemetry.update();
+    }
+
+    @Override
+    public void start() {
+        if (OpModeStorage.hasAutoEndPose) {
+            follower.setPose(OpModeStorage.autoEndPose);
+        } else {
+            follower.setPose(new Pose(32.3173, 8.5265, 0));
+        }
+
+        follower.update();
     }
 
     @Override
@@ -88,7 +110,24 @@ public class TeleOpMode extends OpMode {
             }
         }
 
-        robot.drive.mainDrive(drive, strafe, turn);
+        // Convert robot-centric joystick inputs into field-centric powers
+        DrivePowers powers = ManualDrive.fieldCentric(
+                drive,
+                strafe,
+                turn,
+                follower.pose().heading()
+        );
+
+        follower.manual(powers);
+        follower.update();
+        Pose currentPose = follower.pose();
+
+        telemetry.addData("Pedro X", currentPose.x());
+        telemetry.addData("Pedro Y", currentPose.y());
+        telemetry.addData(
+                "Pedro Heading (degrees)",
+                Math.toDegrees(currentPose.heading())
+        );
 
         telemetry.addData("Driving Mode:", analogMode ? "Analog" : "Buttons");
         telemetry.addData("Forward:", drive);
@@ -203,7 +242,7 @@ public class TeleOpMode extends OpMode {
 
     @Override
     public void stop() {
-        robot.drive.stop();
+        follower.stop();
         robot.shooter.stopShooter();
         robot.indexer.stop();
         robot.intake.stopIntake();

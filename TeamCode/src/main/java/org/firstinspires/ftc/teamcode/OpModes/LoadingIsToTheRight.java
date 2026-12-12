@@ -16,6 +16,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
+import org.firstinspires.ftc.teamcode.Logging.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Autonomous(name = "Loading Is To The Right", group = "Autonomous")
@@ -62,6 +63,9 @@ public class LoadingIsToTheRight extends LinearOpMode {
 
             telemetry.update();
         }
+
+        OpModeStorage.autoEndPose = follower.pose();
+        OpModeStorage.hasAutoEndPose = true;
     }
 
     public Path path1() {

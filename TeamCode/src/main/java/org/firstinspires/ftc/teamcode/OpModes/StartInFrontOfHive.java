@@ -19,6 +19,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.Logging.OpModeStorage;
 import org.firstinspires.ftc.teamcode.Robot;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
@@ -99,6 +100,8 @@ public class StartInFrontOfHive extends LinearOpMode {
             Scheduler.cancel(activeCommand);
         }
 
+        OpModeStorage.autoEndPose = follower.pose();
+        OpModeStorage.hasAutoEndPose = true;
         stopMechanisms();
     }
 

@@ -1,75 +1,74 @@
 package org.firstinspires.ftc.teamcode.OpModes;
 
+import static com.pedropathing.api.Paths.*;
+import com.pedropathing.api.Paths;
+
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.*;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
-import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Logging.AutoVariables;
-import org.firstinspires.ftc.teamcode.Robot;
-
-@com.qualcomm.robotcore.eventloop.opmode.Autonomous(name = "Loading is to the left", group = "Autonomous")
+@Autonomous(name = "Loading is to the left", group = "Autonomous")
 public class LoadingIsToTheLeft extends LinearOpMode {
-    private final ElapsedTime autoTimer = new ElapsedTime();
-    private Robot robot;
-    private AutoVariables calcForMovement;
 
-    private enum States {
-        BEGIN_DRIVE,
-        ROTATE_AND_HYPOTENUSE,
-        ROTATE_BACK
+    private Follower follower;
+
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    private final Pose start = poseFactory.of(9.285, 61.2094, 0);
+    private final Pose path1 = poseFactory.of(31.6019, 61.2797, 0);
+    private final Pose point2Start = poseFactory.of(31.6019, 61.2797, 0);
+    private final Pose point2 = poseFactory.of(10.4165, 89.9787, 0);
+
+    // Autonomous routine
+    public Command autoRoutine() {
+        return sequential(
+                follow(follower, path1()),
+                follow(follower, path2())
+        );
     }
 
-    private States step;
-
     @Override
-    public void runOpMode(){
-        robot = new Robot(hardwareMap);
-
-        // 30 in and 24 in are placeholders for now
-        calcForMovement = new AutoVariables(-34, 14);
-        step = States.BEGIN_DRIVE;
-
-        telemetry.addLine("LoadingIsToTheLeft initialized");
-        telemetry.update();
+    public void runOpMode() {
+        Scheduler.reset();
+        follower = Constants.create(hardwareMap);
+        follower.setPose(start);
+        follower.update();
 
         waitForStart();
-        autoTimer.reset();
+        schedule(autoRoutine());
 
         while (opModeIsActive()) {
-            if (autoTimer.seconds() >= 30) {
-                robot.drive.stop();
+            follower.update();
+            Scheduler.execute();
 
-                telemetry.addLine("LoadingIsToTheLeft timed out");
-                telemetry.update();
-                break;
+            telemetry.addData("x", follower.pose().x());
+            telemetry.addData("y", follower.pose().y());
+            telemetry.addData("heading", follower.pose().heading());
+
+            if (follower.currentPath() != null) {
+                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
+                telemetry.addData("Path number", follower.pathIndex());
             }
 
-            if (step == States.BEGIN_DRIVE) {
-                robot.drive.moveForward(14);
-
-                if (robot.drive.isMovementFinished()) {
-                    step = States.ROTATE_AND_HYPOTENUSE;
-                }
-
-            } else if (step == States.ROTATE_AND_HYPOTENUSE) {
-                robot.drive.turn(calcForMovement.getTheta() + 6);
-                robot.drive.moveForward(calcForMovement.getZ());
-
-                if (robot.drive.isMovementFinished()) {
-                    step = States.ROTATE_BACK;
-                }
-
-            } else if (step == States.ROTATE_BACK) {
-//                robot.drive.turn(-(calcForMovement.getTheta()));
-
-                if (robot.drive.isMovementFinished()) {
-                    robot.drive.stop();
-
-                    telemetry.addLine("LoadingIsToTheLeft session complete");
-                    telemetry.update();
-                    break;
-                }
-            }
-
+            telemetry.update();
         }
+    }
+
+    public Path path1() {
+        return Paths.line(start, path1).linear(start, path1);
+    }
+
+    public Path path2() {
+        return Paths.line(point2Start, point2).linear(point2Start, point2);
     }
 }

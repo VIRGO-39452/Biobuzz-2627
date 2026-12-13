@@ -110,12 +110,14 @@ public class TeleOpMode extends OpMode {
             }
         }
 
+        double driverFieldOffset = -Math.PI / 2; // cause drivers are to the side instead of at the back of the bot
+
         // Convert robot-centric joystick inputs into field-centric powers
         DrivePowers powers = ManualDrive.fieldCentric(
                 drive,
                 strafe,
                 turn,
-                follower.pose().heading()
+                follower.pose().heading() + driverFieldOffset
         );
 
         follower.manual(powers);

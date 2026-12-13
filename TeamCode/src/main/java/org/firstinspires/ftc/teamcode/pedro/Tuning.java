@@ -8,8 +8,8 @@ import com.pedropathing.tuning.autotune.Tuner;
 
 import org.firstinspires.ftc.teamcode.pedro.procedures.ForesightTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.MecanumTuner;
-import org.firstinspires.ftc.teamcode.pedro.procedures.PinpointTuner;
 import org.firstinspires.ftc.teamcode.pedro.procedures.Tests;
+import org.firstinspires.ftc.teamcode.pedro.procedures.ThreeWheelIMUTuner;
 
 public class Tuning {
     @Tuner
@@ -18,8 +18,8 @@ public class Tuning {
     }
 
     @Tuner
-    public static Procedure pinpoint() {
-        return new PinpointTuner();
+    public static Procedure threeWheelIMU() {
+        return new ThreeWheelIMUTuner();
     }
 
     @Tuner

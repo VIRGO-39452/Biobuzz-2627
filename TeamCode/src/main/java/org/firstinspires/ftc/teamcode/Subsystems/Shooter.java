@@ -14,6 +14,7 @@ import static org.firstinspires.ftc.teamcode.Constants.MAX_CURRENT;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -30,7 +31,7 @@ public class Shooter implements ElectricalSafeguards {
     private final ElapsedTime brownOutTimer = new ElapsedTime();
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private boolean wasRunning = false;
-    private final double TPR = 537.7;
+    private final double TPR = 28.0;
     private final ElapsedTime runTime = new ElapsedTime();
     private boolean inBrownoutState = false;
 
@@ -45,6 +46,16 @@ public class Shooter implements ElectricalSafeguards {
         m_yellowjacket.setDirection(DcMotorEx.Direction.FORWARD); // TODO verify direction
         m_yellowjacket.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_yellowjacket.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
+
+        m_yellowjacket.setPIDFCoefficients(
+                DcMotor.RunMode.RUN_USING_ENCODER,
+                new PIDFCoefficients(
+                        1.172,
+                        0.117,
+                        0.0,
+                        11.719
+                )
+        );
     }
 
     /**

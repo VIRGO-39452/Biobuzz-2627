@@ -162,8 +162,8 @@ public class TeleOpMode extends OpMode {
             telemetry.addData("Indexer Reversed (unexpected)?:", currentLeftIndexerPower > 0);
             telemetry.addData("Shooter Power:", realPower);
             telemetry.addData("Reversed (unexpected)?:", realPower > 0);
-            telemetry.addData("Target RPM:", turboTargetRPM);
-            telemetry.addData("Actual RPM:", actualRPM);
+            telemetry.addData("Target TPS:", 1250.0);
+            telemetry.addData("Actual TPS:", robot.shooter.logging().getSpeed());
             telemetry.addData("RPM Error:", turboTargetRPM - actualRPM);
             telemetry.addData("Ready to Feed:", indexerFeeding);
         } else if (shooterIndexerKey > deadzone) {

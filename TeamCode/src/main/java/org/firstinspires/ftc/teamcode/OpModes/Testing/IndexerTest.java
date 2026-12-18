@@ -26,9 +26,9 @@ public class IndexerTest extends LinearOpMode {
             if (reverse) power *= -1;
 
             if (key) {
-                robot.indexer.startIndexer(power);
+                robot.indexer.startIndexer(power, power);
 
-                double realPower = robot.indexer.logging().getPower();
+                double realPower = robot.indexer.logging().getRightPower();
 
                 telemetry.addData("Indexer power:", realPower);
                 telemetry.addData("Reversed?:", realPower < 0);

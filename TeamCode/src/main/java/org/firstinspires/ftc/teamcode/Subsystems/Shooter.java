@@ -46,14 +46,11 @@ public class Shooter implements ElectricalSafeguards {
         m_yellowjacket.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_yellowjacket.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
-        m_yellowjacket.setPIDFCoefficients(
-                DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(
-                        1.172,
-                        0.117,
-                        0.0,
-                        11.719
-                )
+        m_yellowjacket.setVelocityPIDFCoefficients(
+                1.172,
+                0.117,
+                0.0,
+                11.719
         );
     }
 

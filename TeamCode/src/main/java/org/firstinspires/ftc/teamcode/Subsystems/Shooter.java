@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_RECOVERY_VOLTAGE;
-import static org.firstinspires.ftc.teamcode.Constants.MIN_CURRENT;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
 import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
 import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
@@ -21,19 +20,19 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Logging.ShooterLog;
-import org.firstinspires.ftc.teamcode.Utils;
 
 public class Shooter implements ElectricalSafeguards {
 
     private final DcMotorEx m_yellowjacket;
     private final VoltageSensor m_voltageSensor;
     private final ElapsedTime stallTimer = new ElapsedTime();
-    private final ElapsedTime brownOutTimer = new ElapsedTime();
+    private final ElapsedTime brownoutTimer = new ElapsedTime();
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private boolean wasRunning = false;
     private final double TPR = 28.0;
     private final ElapsedTime runTime = new ElapsedTime();
     private boolean inBrownoutState = false;
+    private boolean brownoutTimerStarted = false;
 
     /**
      * make a new shooter subsystem
@@ -64,29 +63,33 @@ public class Shooter implements ElectricalSafeguards {
      * @param targetRPM - set the targetRPM to run the shooter
      *                    (negative runs backwards, positive runs forward)
      */
+
+    // might need to make another method and could change a lot of TeleOp
     public void runShooter(double targetRPM) {
         if (!wasRunning) {
             stallTimer.reset();
-            brownOutTimer.reset();
+            brownoutTimer.reset();
             wasRunning = true;
         }
 
         if (isStalled()) {
             m_yellowjacket.setPower(0.0);
+            wasRunning = false;
             return;
         }
 
         if (isBrownout()) {
-            double elapsed = brownOutTimer.seconds();
 
-            if (elapsed >= BROWNOUT_SHUTOFF_SECONDS) {
+            if (brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
                 m_yellowjacket.setPower(0.0);
+                wasRunning = false;
                 return;
             } else {
                 if (m_yellowjacket.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
                     m_yellowjacket.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
                 }
-                m_yellowjacket.setPower(Math.copySign(0.5, targetRPM));
+
+                m_yellowjacket.setPower(-Math.copySign(0.5, targetRPM));
                 return;
             }
         }
@@ -110,10 +113,10 @@ public class Shooter implements ElectricalSafeguards {
     public boolean isStalled() {
         double velocity = Math.abs(m_yellowjacket.getVelocity());
         double current = getCurrent();
+        boolean motorCommanded = wasRunning; // make sure the shooter motor is actually running
+        boolean stallCondition = motorCommanded && current > MAX_CURRENT && velocity < MIN_VELOCITY;
 
-        // have yet to clarify the values for min/max voltage and min/max current
-
-        if (current > MIN_CURRENT && velocity < MIN_VELOCITY) {
+        if (stallCondition) {
             return stallTimer.seconds() >= STALL_TIME_SECONDS;
         } else {
             stallTimer.reset();
@@ -139,24 +142,36 @@ public class Shooter implements ElectricalSafeguards {
 
         if (!inBrownoutState) {
             if (voltage < MIN_VOLTAGE) {
-                if (brownOutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
+
+                if (!brownoutTimerStarted) {
+                    brownoutTimer.reset();
+                    brownoutTimerStarted = true;
+                }
+
+                if (brownoutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
                     inBrownoutState = true;
                     brownoutDurationTimer.reset();
                     return true;
-                } else {
-                    brownOutTimer.reset();
+
                 }
-                return false;
+
             } else {
-                if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
-                    inBrownoutState = false;
-                    brownOutTimer.reset();
-                    return false;
-                }
-                return true;
+                brownoutTimer.reset();
+                brownoutTimerStarted = false;
             }
-        } else {
+
             return false;
+
+        } else {
+
+            if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
+                inBrownoutState = false;
+                brownoutTimer.reset();
+                brownoutTimerStarted = false;
+            }
+
+            return true;
+
         }
     }
 

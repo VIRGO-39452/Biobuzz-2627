@@ -32,7 +32,6 @@ public class DriveTrain implements ElectricalSafeguards {
     private final DcMotorEx m_backLeft;
     private final DcMotorEx m_backRight;
     private final VoltageSensor m_voltageSensor;
-    private final ElapsedTime stallTimer = new ElapsedTime();
     private final ElapsedTime brownoutTimer = new ElapsedTime();
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private final ElapsedTime frontRightStallTimer = new ElapsedTime();
@@ -40,6 +39,7 @@ public class DriveTrain implements ElectricalSafeguards {
     private final ElapsedTime backRightStallTimer = new ElapsedTime();
     private final ElapsedTime backLeftStallTimer = new ElapsedTime();
     private boolean inBrownoutState = false;
+    private boolean brownoutTimerStarted = false;
     private static final double BROWNOUT_POWER_MULTIPLIER = 0.5;
 
     public DriveTrain(HardwareMap hardwareMap) {
@@ -145,8 +145,8 @@ public class DriveTrain implements ElectricalSafeguards {
         double velocity = Math.abs(motor.getVelocity());
         double current = Math.abs(motor.getCurrent(CurrentUnit.AMPS));
 
-        boolean isMotorMoving = Math.abs(motor.getPower()) > 0.01;
-        boolean stallCondition = isMotorMoving && current > MAX_CURRENT && velocity < MIN_VELOCITY;
+        boolean powerCommanded = Math.abs(motor.getPower()) > 0.01;
+        boolean stallCondition = powerCommanded && current > MAX_CURRENT && velocity < MIN_VELOCITY;
 
         if (stallCondition) {
             return stallTimer.seconds() >= STALL_TIME_SECONDS;
@@ -162,15 +162,26 @@ public class DriveTrain implements ElectricalSafeguards {
 
         if (!inBrownoutState) {
             if (voltage < MIN_VOLTAGE) {
+
+                if (!brownoutTimerStarted) {
+                    brownoutTimer.reset();
+                    brownoutTimerStarted = true;
+
+                }
+
                 if (brownoutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
                     inBrownoutState = true;
                     brownoutDurationTimer.reset();
                     return true;
                 }
+
             } else {
                 brownoutTimer.reset();
+                brownoutTimerStarted = false;
             }
+
             return false;
+
         } else {
             // Stay in brownout until voltage recovers above the recovery threshold
             if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
@@ -178,6 +189,7 @@ public class DriveTrain implements ElectricalSafeguards {
                 brownoutTimer.reset();
                 return false;
             }
+
             return true;
         }
     }

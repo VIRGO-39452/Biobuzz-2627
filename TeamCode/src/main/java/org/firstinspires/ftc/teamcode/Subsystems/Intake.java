@@ -8,15 +8,19 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Logging.IntakeLog;
 
-public class Intake {
+public class Intake implements ElectricalSafeguards {
     private final CRServo m_left;
     private final CRServo m_right;
     private final DcMotorEx m_yellowjacket;
     private double power;
+    private final ElapsedTime brownoutTimer = new ElapsedTime();
 
+    // TODO fix brownout and stalling code (its not functional right now)
     public Intake(HardwareMap hardwareMap) {
         m_left = hardwareMap.get(CRServo.class, LEFT_INTAKE);
         m_right = hardwareMap.get(CRServo.class, RIGHT_INTAKE);
@@ -44,7 +48,17 @@ public class Intake {
         m_yellowjacket.setPower(0.0);
     }
 
-    // TODO verify if encoders are used in this subsystem to add stalling and brownout detection
+    @Override
+    public boolean isStalled() {}
+
+    @Override
+    public boolean isBrownout() {}
+
+    @Override
+    public double getVoltage() {}
+
+    @Override
+    public double getCurrent() {}
 
     public IntakeLog logging() {
         return new IntakeLog(

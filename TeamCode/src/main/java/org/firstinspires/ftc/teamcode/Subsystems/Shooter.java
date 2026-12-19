@@ -30,15 +30,21 @@ public class Shooter implements ElectricalSafeguards {
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private boolean wasRunning = false;
     private final double TPR = 28.0;
-    private final ElapsedTime runTime = new ElapsedTime();
+    private final ElapsedTime stallCooldownTimer = new ElapsedTime();
+    private boolean inStallCooldown = false;
     private boolean inBrownoutState = false;
     private boolean brownoutTimerStarted = false;
+    private static final double STALL_COOLDOWN_SECONDS = 2.0;
+    private static final int MAX_COOLDOWN_RETRIES = 2;
+    private int numRetries = 0;
 
     /**
      * make a new shooter subsystem
      *
      * @param hardwareMap - hardware map
      */
+
+    // TODO fix brownout and stalling code (its not functional right now)
     public Shooter(HardwareMap hardwareMap) {
         m_yellowjacket = hardwareMap.get(DcMotorEx.class, YELLOW_JACKET_SHOOTER);
         m_voltageSensor = hardwareMap.get(VoltageSensor.class, CONTROL_HUB);
@@ -63,16 +69,23 @@ public class Shooter implements ElectricalSafeguards {
 
     // might need to make another method and could change a lot of TeleOp
     public void runShooter(double targetRPM) {
-        if (!wasRunning) {
-            stallTimer.reset();
-            brownoutTimer.reset();
-            wasRunning = true;
-        }
 
-        if (isStalled()) {
+        if (numRetries >= MAX_COOLDOWN_RETRIES) {
             m_yellowjacket.setPower(0.0);
             wasRunning = false;
             return;
+        }
+
+        // cooldown so the shooter motor can recover
+        if (inStallCooldown) {
+            m_yellowjacket.setPower(0.0);
+
+            if (stallCooldownTimer.seconds() < STALL_COOLDOWN_SECONDS) {
+                return;
+            }
+
+            inStallCooldown = false;
+            wasRunning = false;
         }
 
         if (isBrownout()) {
@@ -81,14 +94,21 @@ public class Shooter implements ElectricalSafeguards {
                 m_yellowjacket.setPower(0.0);
                 wasRunning = false;
                 return;
-            } else {
-                if (m_yellowjacket.getMode() != DcMotor.RunMode.RUN_WITHOUT_ENCODER) {
-                    m_yellowjacket.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-                }
-
-                m_yellowjacket.setPower(-Math.copySign(0.5, targetRPM));
-                return;
             }
+        }
+
+        if (!wasRunning) {
+            stallTimer.reset();
+            wasRunning = true;
+        }
+
+        if (isStalled()) {
+            m_yellowjacket.setPower(0.0);
+            inStallCooldown = true;
+            stallCooldownTimer.reset();
+            numRetries++;
+            wasRunning = false;
+            return;
         }
 
         if (m_yellowjacket.getMode() != DcMotor.RunMode.RUN_USING_ENCODER) {
@@ -102,15 +122,18 @@ public class Shooter implements ElectricalSafeguards {
     public void stopShooter() {
         m_yellowjacket.setPower(0.0);
         wasRunning = false;
+        inStallCooldown = false;
+        numRetries = 0;
+        stallCooldownTimer.reset();
     }
 
-    // check if m_yellowjacket is stalled or not
+    // check if yellow jacket motor is stalled or not
     // uses timer to prevent motor stopping on start
     @Override
     public boolean isStalled() {
         double velocity = Math.abs(m_yellowjacket.getVelocity());
         double current = getCurrent();
-        boolean motorCommanded = wasRunning; // make sure the shooter motor is actually running
+        boolean motorCommanded = wasRunning && !inBrownoutState; // make sure the shooter motor is actually running
         boolean stallCondition = motorCommanded && current > MAX_CURRENT && velocity < MIN_VELOCITY;
 
         if (stallCondition) {
@@ -148,16 +171,12 @@ public class Shooter implements ElectricalSafeguards {
                 if (brownoutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
                     inBrownoutState = true;
                     brownoutDurationTimer.reset();
-                    return true;
-
                 }
 
             } else {
                 brownoutTimer.reset();
                 brownoutTimerStarted = false;
             }
-
-            return false;
 
         } else {
 
@@ -167,9 +186,9 @@ public class Shooter implements ElectricalSafeguards {
                 brownoutTimerStarted = false;
             }
 
-            return true;
-
         }
+
+        return inBrownoutState;
     }
 
     /**

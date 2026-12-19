@@ -42,6 +42,7 @@ public class DriveTrain implements ElectricalSafeguards {
     private boolean brownoutTimerStarted = false;
     private static final double BROWNOUT_POWER_MULTIPLIER = 0.5;
 
+    // TODO fix brownout and stalling code (its not functional right now)
     public DriveTrain(HardwareMap hardwareMap) {
         // to determine voltage
         m_voltageSensor = hardwareMap.get(VoltageSensor.class, CONTROL_HUB);

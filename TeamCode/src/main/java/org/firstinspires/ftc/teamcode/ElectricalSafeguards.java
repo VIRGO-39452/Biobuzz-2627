@@ -5,5 +5,6 @@ public interface ElectricalSafeguards {
     boolean isBrownout();
     double getCurrent();
     double getVoltage();
+    boolean isOverCurrent();
 
 }

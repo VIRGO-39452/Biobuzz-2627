@@ -13,6 +13,12 @@ public class Arm {
     private final Servo m_left;
     private final Servo m_right;
 
+    private final double L_LEFT = 0.15; // verify this
+    private final double L_RIGHT = 0.85; // verify this
+
+    private final double R_LEFT = 0.85; // verify this
+    private final double R_RIGHT = 0.15; // verify this
+
     public Arm (HardwareMap hardwareMap) {
         m_left = hardwareMap.get(Servo.class, LEFT_ARM_MOTOR);
         m_right = hardwareMap.get(Servo.class, RIGHT_ARM_MOTOR);
@@ -22,31 +28,14 @@ public class Arm {
         m_right.setDirection(Servo.Direction.FORWARD);
     }
 
-    public void stepArm(Constants.Direction direction) {
-        // get current positions
-        double leftPos = m_left.getPosition();
-        double rightPos = m_right.getPosition();
+    public void armDown() {
+        m_right.setPosition(R_RIGHT);
+        m_left.setPosition(L_LEFT);
+    }
 
-        // calculate steps
-        double leftStep = (m_left.MAX_POSITION - m_left.MIN_POSITION) / 60;
-        double rightStep = (m_right.MAX_POSITION - m_right.MIN_POSITION) / 60;
-
-        // move them
-        switch (direction) {
-            case DOWN:
-                if (!(m_left.getPosition() <= m_left.MIN_POSITION)) m_left.setPosition(m_left.getPosition() + leftStep);
-                if (!(m_right.getPosition() >= m_right.MAX_POSITION)) m_right.setPosition(m_right.getPosition() + rightStep);
-                break;
-
-            case UP:
-                if (!(m_left.getPosition() >= m_left.MAX_POSITION)) m_left.setPosition(leftPos + leftStep);
-                if (!(m_right.getPosition() <= m_right.MIN_POSITION)) m_right.setPosition(rightPos + rightStep);
-                break;
-
-            default:
-                break;
-        }
-
+    public void armUp() {
+        m_right.setPosition(R_LEFT);
+        m_left.setPosition(L_RIGHT);
     }
 
     public ArmLog logging() {

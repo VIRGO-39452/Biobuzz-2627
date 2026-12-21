@@ -13,6 +13,7 @@ import com.pedropathing.follower.ManualDrive;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 // TODO fix safeguards
 @TeleOp(name = "Main TeleOp")
@@ -21,6 +22,9 @@ public class TeleOpMode extends OpMode {
     private Follower follower;
     private Robot robot;
     private boolean indexerFeeding = false;
+    private final ElapsedTime shooterReadyTimer = new ElapsedTime();
+    private boolean shooterWasReady = false;
+    private boolean shooterStable = false;
 
     @Override
     public void init() {
@@ -72,8 +76,8 @@ public class TeleOpMode extends OpMode {
         boolean turnLeftBumper = gamepad1.left_bumper;
         boolean turnRightBumper = gamepad1.right_bumper;
 
-        boolean armButtonPressed = gamepad2.y; // triangle, normal arm
-        boolean armButtonReversed = gamepad2.a; // cross, reverse arm
+        boolean armUp = gamepad2.y; // triangle, up arm
+        boolean armDown = gamepad2.a; // cross, down arm
 
         // DriveTrain
         double drive = 0;
@@ -167,32 +171,60 @@ public class TeleOpMode extends OpMode {
             telemetry.addData("RPM Error:", turboTargetRPM - actualRPM);
             telemetry.addData("Ready to Feed:", indexerFeeding);
         } else if (shooterIndexerKey > deadzone) {
+
             robot.shooter.runShooter(shooterTargetRPM);
 
-            double realPower = robot.shooter.logging().getPower();
-            double actualRPM = Math.abs(Utils.calculateActualRPM(robot.shooter.logging().getSpeed()));
-            indexerFeeding = Utils.isReadyToFeed(shooterTargetRPM, actualRPM, indexerFeeding);
+            double actualRPM = Math.abs(
+                    Utils.calculateActualRPM(robot.shooter.logging().getSpeed())
+            );
 
-            telemetry.addData("Shooter Power:", realPower);
-            telemetry.addData("Reversed (unexpected)?:", realPower > 0);
-            telemetry.addData("Target RPM:", shooterTargetRPM);
-            telemetry.addData("Actual RPM:", actualRPM);
-            telemetry.addData("RPM Error:", shooterTargetRPM - actualRPM);
-            telemetry.addData("Ready to Feed:", indexerFeeding);
-            telemetry.addData("Shooter Voltage:", robot.shooter.getVoltage());
-            telemetry.addData("Shooter Current:", robot.shooter.getCurrent());
+            boolean withinTolerance =
+                    Math.abs(TARGET_TPS) - Math.abs(robot.shooter.logging().getPower()) <= 8.0;
 
-            if (indexerFeeding) {
-                robot.indexer.startIndexer(indexerPower, indexerPower);
+            telemetry.addData("withiin tolerance:", withinTolerance);
+            telemetry.addData("current tps:", robot.shooter.logging().getPower());
+            telemetry.addData("error:", Math.abs(TARGET_TPS) - Math.abs(robot.shooter.logging().getPower()));
 
-                double currentLeftIndexerPower = robot.indexer.logging().getLeftPower();
-                double currentRightIndexerPower = robot.indexer.logging().getRightPower();
-                telemetry.addData("Left Indexer Power:", currentLeftIndexerPower);
-                telemetry.addData("Right Indexer Power:", currentRightIndexerPower);
-                telemetry.addData("Indexer Reversed (unexpected)?:", currentLeftIndexerPower > 0);
+            if (withinTolerance) {
+
+                if (!shooterWasReady) {
+                    shooterReadyTimer.reset();
+                    shooterWasReady = true;
+                }
+
+                shooterStable = shooterReadyTimer.seconds() >= 1.5;
+
+            } else {
+                shooterWasReady = false;
+                shooterStable = false;
+            }
+
+            indexerFeeding = Utils.isReadyToFeed(
+                    shooterTargetRPM,
+                    actualRPM,
+                    indexerFeeding
+            ) && shooterStable;
+
+            // Right trigger reverses indexer while still controlling shooter RPM
+            if (gamepad2.right_trigger > deadzone) {
+                if (withinTolerance) {
+                    robot.indexer.startIndexer(indexerPower, indexerPower);
+                }
+            } else if (indexerFeeding) {
+                if (withinTolerance) {
+                    robot.indexer.startIndexer(indexerPower, indexerPower);
+                }
             } else {
                 robot.indexer.stop();
             }
+
+            telemetry.addData("Target RPM:", shooterTargetRPM);
+            telemetry.addData("Actual RPM:", actualRPM);
+            telemetry.addData("RPM Error:", shooterTargetRPM - actualRPM);
+            telemetry.addData("Stable:", shooterStable);
+            telemetry.addData("Ready to Feed:", indexerFeeding);
+            telemetry.addData("Shooter Voltage:", robot.shooter.getVoltage());
+            telemetry.addData("Shooter Current:", robot.shooter.getCurrent());
         } else if (reverseIndexer || reverseShooter) {
             indexerFeeding = false;
 
@@ -237,11 +269,12 @@ public class TeleOpMode extends OpMode {
         }
 
         // Arm
-        if (armButtonPressed){
-            robot.arm.stepArm(Constants.Direction.DOWN);
+        if (armUp){
+            robot.arm.armUp();
         }
-        else if (armButtonReversed){
-            robot.arm.stepArm(Constants.Direction.UP);
+
+        else if (armDown){
+            robot.arm.armDown();
         }
 
         telemetry.update(); // :D

@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_RECOVERY_VOLTAGE;
@@ -13,7 +14,6 @@ import static org.firstinspires.ftc.teamcode.Constants.MAX_CURRENT;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
@@ -28,13 +28,20 @@ public class Shooter implements ElectricalSafeguards {
     private final ElapsedTime stallTimer = new ElapsedTime();
     private final ElapsedTime brownoutTimer = new ElapsedTime();
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
+    private final ElapsedTime overCurrentTimer = new ElapsedTime();
+
     private boolean wasRunning = false;
     private final double TPR = 28.0;
     private final ElapsedTime stallCooldownTimer = new ElapsedTime();
+
     private boolean inStallCooldown = false;
     private boolean inBrownoutState = false;
     private boolean brownoutTimerStarted = false;
+    private boolean inOverCurrentState = false;
+
     private static final double STALL_COOLDOWN_SECONDS = 2.0;
+    private static final double OVERCURRENT_TIME_SECONDS = 0.5;
+
     public static final int MAX_COOLDOWN_RETRIES = 2;
     public int numRetries = 0;
 
@@ -52,7 +59,7 @@ public class Shooter implements ElectricalSafeguards {
         m_yellowjacket.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_yellowjacket.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
-        m_yellowjacket.setVelocityPIDFCoefficients(
+        m_yellowjacket.setVelocityPIDFCoefficients( // update
                 1.172,
                 0.117,
                 0.0,
@@ -77,7 +84,7 @@ public class Shooter implements ElectricalSafeguards {
         }
 
         // cooldown so the shooter motor can recover
-        if (!inStallCooldown) {
+        if (inStallCooldown) {
             m_yellowjacket.setPower(0.0);
 
             if (stallCooldownTimer.seconds() < STALL_COOLDOWN_SECONDS) {
@@ -88,13 +95,40 @@ public class Shooter implements ElectricalSafeguards {
             wasRunning = false;
         }
 
-        if (isBrownout()) {
+        // overcurrent fault protection
+        if (inOverCurrentState) {
+            m_yellowjacket.setPower(0.0);
+            wasRunning = false;
+            return;
+        }
 
-            if (brownoutDurationTimer.seconds() >= BROWNOUT_SHUTOFF_SECONDS) {
-                m_yellowjacket.setPower(0.0);
-                wasRunning = false;
-                return;
-            }
+        // brownout protection
+        if (isBrownout()) {
+            m_yellowjacket.setPower(0.0);
+            wasRunning = false;
+            return;
+        }
+
+        if (!wasRunning) {
+            stallTimer.reset();
+            wasRunning = true;
+        }
+
+        // overcurrent detection
+        if (isOverCurrent()) {
+            m_yellowjacket.setPower(0.0);
+            inOverCurrentState = true;
+            wasRunning = false;
+            return;
+        }
+
+        if (isStalled()) {
+            m_yellowjacket.setPower(0.0);
+            inStallCooldown = true;
+            stallCooldownTimer.reset();
+            numRetries++;
+            wasRunning = false;
+            return;
         }
 
         if (!wasRunning) {
@@ -124,9 +158,11 @@ public class Shooter implements ElectricalSafeguards {
         wasRunning = false;
         inStallCooldown = false;
         inBrownoutState = false;
+        inOverCurrentState = false;
         numRetries = 0;
         stallCooldownTimer.reset();
         brownoutDurationTimer.reset();
+        overCurrentTimer.reset();
     }
 
     // check if yellow jacket motor is stalled or not
@@ -135,13 +171,38 @@ public class Shooter implements ElectricalSafeguards {
     public boolean isStalled() {
         double velocity = Math.abs(m_yellowjacket.getVelocity());
         double current = getCurrent();
-        boolean motorCommanded = wasRunning && !inBrownoutState; // make sure the shooter motor is actually running
-        boolean stallCondition = motorCommanded && current > MAX_CURRENT && velocity < MIN_VELOCITY;
+
+        boolean motorCommanded = wasRunning && !inBrownoutState;
+
+        boolean stallCondition =
+                motorCommanded &&
+                        current > MAX_CURRENT &&
+                        velocity < MIN_VELOCITY;
 
         if (stallCondition) {
             return stallTimer.seconds() >= STALL_TIME_SECONDS;
         } else {
             stallTimer.reset();
+            return false;
+        }
+    }
+
+    // check if yellow jacket motor is drawing excessive current
+    @Override
+    public boolean isOverCurrent() {
+
+        double current = getCurrent();
+
+        boolean motorCommanded = wasRunning && !inBrownoutState;
+
+        boolean overCurrentCondition =
+                motorCommanded &&
+                        current > MAX_CURRENT;
+
+        if (overCurrentCondition) {
+            return overCurrentTimer.seconds() >= OVERCURRENT_TIME_SECONDS;
+        } else {
+            overCurrentTimer.reset();
             return false;
         }
     }

@@ -23,7 +23,7 @@ public class Constants {
 
     // Shooter
     public static final String YELLOW_JACKET_SHOOTER = "yellowJacketShooter";
-    public static final double TARGET_TPS = 1125;
+    public static final double TARGET_TPS = 1250;
 
     // Indexer
     public static final String LEFT_SERVO = "leftServo";

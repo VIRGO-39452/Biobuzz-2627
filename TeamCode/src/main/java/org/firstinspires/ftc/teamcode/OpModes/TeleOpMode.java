@@ -209,6 +209,7 @@ public class TeleOpMode extends OpMode {
             robot.indexer.stop();
         }
 
+        // shooter safeguards
         if (robot.shooter.isBrownout()) {
             telemetry.addLine("Motor is experiencing brownout in Shooter");
             telemetry.addData("Current:", robot.shooter.getCurrent());
@@ -217,10 +218,16 @@ public class TeleOpMode extends OpMode {
             telemetry.addLine("Motor is stalling in Shooter");
             telemetry.addData("Current:", robot.shooter.getCurrent());
             telemetry.addData("Voltage:", robot.shooter.getVoltage());
+            telemetry.addData("Retries: ", robot.shooter.numRetries);
+
+            if (robot.shooter.numRetries == 2) {
+                telemetry.addLine("Shooter has hit max retries, STOP the Shooter");
+            }
         }
 
+        // drivetrain safeguards
         if (robot.drive.isStalled()) {
-            telemetry.addLine("Motor is experiencing stalling in DriveTrain");
+            telemetry.addLine("Motor is stalling in DriveTrain");
             telemetry.addData("Combined Current:", robot.drive.getCurrent());
             telemetry.addData("Voltage:", robot.drive.getVoltage());
         } else if (robot.drive.isBrownout()) {
@@ -233,7 +240,6 @@ public class TeleOpMode extends OpMode {
         if (armButtonPressed){
             robot.arm.stepArm(Constants.Direction.DOWN);
         }
-
         else if (armButtonReversed){
             robot.arm.stepArm(Constants.Direction.UP);
         }

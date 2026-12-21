@@ -35,8 +35,8 @@ public class Shooter implements ElectricalSafeguards {
     private boolean inBrownoutState = false;
     private boolean brownoutTimerStarted = false;
     private static final double STALL_COOLDOWN_SECONDS = 2.0;
-    private static final int MAX_COOLDOWN_RETRIES = 2;
-    private int numRetries = 0;
+    public static final int MAX_COOLDOWN_RETRIES = 2;
+    public int numRetries = 0;
 
     /**
      * make a new shooter subsystem
@@ -77,7 +77,7 @@ public class Shooter implements ElectricalSafeguards {
         }
 
         // cooldown so the shooter motor can recover
-        if (inStallCooldown) {
+        if (!inStallCooldown) {
             m_yellowjacket.setPower(0.0);
 
             if (stallCooldownTimer.seconds() < STALL_COOLDOWN_SECONDS) {
@@ -123,8 +123,10 @@ public class Shooter implements ElectricalSafeguards {
         m_yellowjacket.setPower(0.0);
         wasRunning = false;
         inStallCooldown = false;
+        inBrownoutState = false;
         numRetries = 0;
         stallCooldownTimer.reset();
+        brownoutDurationTimer.reset();
     }
 
     // check if yellow jacket motor is stalled or not

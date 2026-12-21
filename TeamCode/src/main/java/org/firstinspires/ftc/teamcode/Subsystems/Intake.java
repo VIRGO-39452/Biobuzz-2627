@@ -18,7 +18,6 @@ public class Intake implements ElectricalSafeguards {
     private final CRServo m_right;
     private final DcMotorEx m_yellowjacket;
     private double power;
-    private final ElapsedTime brownoutTimer = new ElapsedTime();
 
     // TODO fix brownout and stalling code (its not functional right now)
     public Intake(HardwareMap hardwareMap) {

@@ -28,7 +28,6 @@ import org.firstinspires.ftc.teamcode.Logging.DriveTrainLog;
 public class DriveTrain implements ElectricalSafeguards {
     private final DcMotorEx m_frontLeft;
     private final DcMotorEx m_frontRight;
-
     private final DcMotorEx m_backLeft;
     private final DcMotorEx m_backRight;
     private final VoltageSensor m_voltageSensor;

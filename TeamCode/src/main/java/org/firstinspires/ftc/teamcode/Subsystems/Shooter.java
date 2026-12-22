@@ -21,19 +21,15 @@ public class Shooter implements ElectricalSafeguards {
     private final ElapsedTime brownoutTimer = new ElapsedTime();
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private final ElapsedTime overCurrentTimer = new ElapsedTime();
-
     private boolean wasRunning = false;
     private final double TPR = 28.0;
     private final ElapsedTime stallCooldownTimer = new ElapsedTime();
-
     private boolean inStallCooldown = false;
     private boolean inBrownoutState = false;
     private boolean brownoutTimerStarted = false;
     private boolean inOverCurrentState = false;
-
     private static final double STALL_COOLDOWN_SECONDS = 2.0;
     private static final double OVERCURRENT_TIME_SECONDS = 0.5;
-
     public static final int MAX_COOLDOWN_RETRIES = 2;
     public int numRetries = 0;
 
@@ -52,8 +48,8 @@ public class Shooter implements ElectricalSafeguards {
         m_yellowjacket.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
         m_yellowjacket.setVelocityPIDFCoefficients( // update
-                1.172,
-                0.117,
+                1.1,
+                0.05,
                 0.0,
                 11.719
         );

@@ -1,14 +1,7 @@
 
 package org.firstinspires.ftc.teamcode.Subsystems;
 
-import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_RECOVERY_VOLTAGE;
-import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
-import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
-import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
-import static org.firstinspires.ftc.teamcode.Constants.YELLOW_JACKET_SHOOTER;
-import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_TIME_SECONDS;
-import static org.firstinspires.ftc.teamcode.Constants.STALL_TIME_SECONDS;
-import static org.firstinspires.ftc.teamcode.Constants.MAX_CURRENT;
+import static org.firstinspires.ftc.teamcode.Constants.*;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -39,6 +32,7 @@ public class Shooter implements ElectricalSafeguards {
     private boolean inOverCurrentState = false;
 
     private static final double STALL_COOLDOWN_SECONDS = 2.0;
+    private static final double OVERCURRENT_TIME_SECONDS = 0.5;
 
     public static final int MAX_COOLDOWN_RETRIES = 2;
     public int numRetries = 0;
@@ -111,17 +105,11 @@ public class Shooter implements ElectricalSafeguards {
 
         if (!wasRunning) {
             stallTimer.reset();
+            overCurrentTimer.reset();
             wasRunning = true;
         }
 
-        // overcurrent detection
-        if (isOverCurrent()) {
-            m_yellowjacket.setPower(0.0);
-            inOverCurrentState = true;
-            wasRunning = false;
-            return;
-        }
-
+        // stall detection
         if (isStalled()) {
             m_yellowjacket.setPower(0.0);
             inStallCooldown = true;
@@ -131,18 +119,20 @@ public class Shooter implements ElectricalSafeguards {
             return;
         }
 
-        if (!wasRunning) {
-            stallTimer.reset();
-            wasRunning = true;
-        }
+        // overcurrent detection (excluding stalls)
+        double velocity = Math.abs(m_yellowjacket.getVelocity());
 
-        if (isStalled()) {
-            m_yellowjacket.setPower(0.0);
-            inStallCooldown = true;
-            stallCooldownTimer.reset();
-            numRetries++;
-            wasRunning = false;
-            return;
+        if (isOverCurrent() && velocity >= MIN_VELOCITY) {
+
+            if (overCurrentTimer.seconds() >= OVERCURRENT_TIME_SECONDS) {
+                m_yellowjacket.setPower(0.0);
+                inOverCurrentState = true;
+                wasRunning = false;
+                return;
+            }
+
+        } else {
+            overCurrentTimer.reset();
         }
 
         if (m_yellowjacket.getMode() != DcMotor.RunMode.RUN_USING_ENCODER) {
@@ -158,9 +148,11 @@ public class Shooter implements ElectricalSafeguards {
         wasRunning = false;
         inStallCooldown = false;
         inBrownoutState = false;
+        brownoutTimerStarted = false;
         inOverCurrentState = false;
         numRetries = 0;
         stallCooldownTimer.reset();
+        brownoutTimer.reset();
         brownoutDurationTimer.reset();
         overCurrentTimer.reset();
     }
@@ -170,13 +162,12 @@ public class Shooter implements ElectricalSafeguards {
     @Override
     public boolean isStalled() {
         double velocity = Math.abs(m_yellowjacket.getVelocity());
-        double current = getCurrent();
 
         boolean motorCommanded = wasRunning && !inBrownoutState;
 
         boolean stallCondition =
                 motorCommanded &&
-                        current > MAX_CURRENT &&
+                        isOverCurrent() &&
                         velocity < MIN_VELOCITY;
 
         if (stallCondition) {

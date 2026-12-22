@@ -195,6 +195,11 @@ public class DriveTrain implements ElectricalSafeguards {
     }
 
     @Override
+    public boolean isOverCurrent() {
+
+    }
+
+    @Override
     public double getVoltage() {
         return m_voltageSensor.getVoltage();
     }

@@ -17,8 +17,6 @@ public class Constants {
     public static final double BROWNOUT_RECOVERY_VOLTAGE = MIN_VOLTAGE + 0.5;
 
     // Intake
-    public static final String LEFT_INTAKE = "leftIntake";
-    public static final String RIGHT_INTAKE = "rightIntake";
     public static final String YELLOW_JACKET_INTAKE = "yellowJacketIntake";
 
     // Shooter

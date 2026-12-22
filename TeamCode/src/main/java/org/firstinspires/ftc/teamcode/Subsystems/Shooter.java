@@ -7,7 +7,6 @@ import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
 import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
 import static org.firstinspires.ftc.teamcode.Constants.YELLOW_JACKET_SHOOTER;
 import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_TIME_SECONDS;
-import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_SHUTOFF_SECONDS;
 import static org.firstinspires.ftc.teamcode.Constants.STALL_TIME_SECONDS;
 import static org.firstinspires.ftc.teamcode.Constants.MAX_CURRENT;
 
@@ -40,7 +39,6 @@ public class Shooter implements ElectricalSafeguards {
     private boolean inOverCurrentState = false;
 
     private static final double STALL_COOLDOWN_SECONDS = 2.0;
-    private static final double OVERCURRENT_TIME_SECONDS = 0.5;
 
     public static final int MAX_COOLDOWN_RETRIES = 2;
     public int numRetries = 0;
@@ -65,6 +63,8 @@ public class Shooter implements ElectricalSafeguards {
                 0.0,
                 11.719
         );
+
+        m_yellowjacket.setCurrentAlert(5, CurrentUnit.AMPS);
     }
 
     /**
@@ -190,21 +190,7 @@ public class Shooter implements ElectricalSafeguards {
     // check if yellow jacket motor is drawing excessive current
     @Override
     public boolean isOverCurrent() {
-
-        double current = getCurrent();
-
-        boolean motorCommanded = wasRunning && !inBrownoutState;
-
-        boolean overCurrentCondition =
-                motorCommanded &&
-                        current > MAX_CURRENT;
-
-        if (overCurrentCondition) {
-            return overCurrentTimer.seconds() >= OVERCURRENT_TIME_SECONDS;
-        } else {
-            overCurrentTimer.reset();
-            return false;
-        }
+        return m_yellowjacket.isOverCurrent();
     }
 
     // get current

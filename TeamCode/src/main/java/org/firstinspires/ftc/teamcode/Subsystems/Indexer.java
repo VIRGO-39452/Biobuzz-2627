@@ -2,6 +2,7 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Constants.LEFT_SERVO;
 import static org.firstinspires.ftc.teamcode.Constants.RIGHT_SERVO;
+import static org.firstinspires.ftc.teamcode.Constants.VERT_SERVO;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -22,6 +23,7 @@ public class Indexer {
      */
     private final CRServo m_left;
     private final CRServo m_right;
+    private final CRServo m_vertical;
 
     /**
      * Initializes the indexer subsystem by mapping its continuous
@@ -33,7 +35,7 @@ public class Indexer {
     public Indexer(HardwareMap hardwareMap) {
         m_left = hardwareMap.get(CRServo.class, LEFT_SERVO);
         m_right = hardwareMap.get(CRServo.class, RIGHT_SERVO);
-
+        m_vertical = hardwareMap.get(CRServo.class, VERT_SERVO);
     }
 
     /**
@@ -44,9 +46,12 @@ public class Indexer {
      * determines the speed.</p>
      *
      */
-    public void startIndexer(double leftPower, double rightPower) {
+    public void startIndexer(double leftPower,
+                             double rightPower,
+                             double vertPower) {
         m_left.setPower(-leftPower);
         m_right.setPower(rightPower);
+        m_vertical.setPower(vertPower);
     }
 
     /**
@@ -55,7 +60,7 @@ public class Indexer {
     public void stop() {
         m_right.setPower(0.0);
         m_left.setPower(0.0);
-
+        m_vertical.setPower(0.0);
     }
 
     // TODO verify if encoders are used in this subsystem to add stalling and brownout detection
@@ -75,12 +80,15 @@ public class Indexer {
 
         double leftPower = m_left.getPower();
         double rightPower = m_right.getPower();
+        double vertPower = m_vertical.getPower();
 
         return new IndexerLog(
                 leftPower,
                 rightPower,
+                vertPower,
                 Math.abs(leftPower) > 0.001,
-                Math.abs(rightPower) > 0.001
+                Math.abs(rightPower) > 0.001,
+                Math.abs(vertPower) > 0.001
         );
     }
 }

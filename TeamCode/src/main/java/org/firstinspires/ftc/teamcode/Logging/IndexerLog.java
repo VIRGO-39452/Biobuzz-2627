@@ -15,11 +15,17 @@ public class IndexerLog {
     /** Power applied to the right indexer servo. */
     private final double rightPower;
 
+    /** Power applied to the vertical indexer servo. */
+    private final double vertPower;
+
     /** Whether the left indexer servo is operating. */
     private final boolean isLeftOn;
 
     /** Whether the right indexer servo is operating. */
     private final boolean isRightOn;
+
+    /** Whether the vertical indexer servo is operating. */
+    private final boolean isVertOn;
 
     /**
      * Creates a new indexer log containing the specified state.
@@ -32,13 +38,17 @@ public class IndexerLog {
     public IndexerLog(
             double leftPower,
             double rightPower,
+            double vertPower,
             boolean isLeftOn,
-            boolean isRightOn
+            boolean isRightOn,
+            boolean isVertOn
     ) {
         this.leftPower = leftPower;
         this.rightPower = rightPower;
+        this.vertPower = vertPower;
         this.isLeftOn = isLeftOn;
         this.isRightOn = isRightOn;
+        this.isVertOn = isVertOn;
     }
 
     /** @return the left servo's power, ranging from -1.0 to 1.0 */
@@ -51,6 +61,11 @@ public class IndexerLog {
         return this.rightPower;
     }
 
+    /** @return the vertical servo's power, ranging from -1.0 to 1.0 */
+    public double getVertPower() {
+        return this.vertPower;
+    }
+
     /** @return true if the left servo is operating */
     public boolean isLeftOn() {
         return this.isLeftOn;
@@ -59,5 +74,10 @@ public class IndexerLog {
     /** @return true if the right servo is operating */
     public boolean isRightOn() {
         return this.isRightOn;
+    }
+
+    /** @return true if the vertical servo is operating */
+    public boolean isVertOn() {
+        return this.isVertOn;
     }
 }

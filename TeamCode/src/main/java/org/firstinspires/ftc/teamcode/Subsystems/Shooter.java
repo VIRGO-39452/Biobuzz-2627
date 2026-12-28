@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.Constants.*;
@@ -10,6 +9,7 @@ import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+import org.firstinspires.ftc.teamcode.DashboardConfig;
 import org.firstinspires.ftc.teamcode.ElectricalSafeguards;
 import org.firstinspires.ftc.teamcode.Logging.ShooterLog;
 
@@ -22,7 +22,7 @@ public class Shooter implements ElectricalSafeguards {
     private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private final ElapsedTime overCurrentTimer = new ElapsedTime();
     private boolean wasRunning = false;
-    private final double TPR = 28.0;
+    private final double TPR = 537.7;
     private final ElapsedTime stallCooldownTimer = new ElapsedTime();
     private boolean inStallCooldown = false;
     private boolean inBrownoutState = false;
@@ -33,47 +33,40 @@ public class Shooter implements ElectricalSafeguards {
     public static final int MAX_COOLDOWN_RETRIES = 2;
     public int numRetries = 0;
 
-    /**
-     * make a new shooter subsystem
-     *
-     * @param hardwareMap - hardware map
-     */
-
-    // TODO fix brownout and stalling code (its not functional right now)
     public Shooter(HardwareMap hardwareMap) {
         m_yellowjacket = hardwareMap.get(DcMotorEx.class, YELLOW_JACKET_SHOOTER);
-        m_voltageSensor = hardwareMap.get(VoltageSensor.class, CONTROL_HUB);
-        m_yellowjacket.setDirection(DcMotorEx.Direction.FORWARD); // TODO verify direction
+        m_voltageSensor = resolveVoltageSensor(hardwareMap);
+        m_yellowjacket.setDirection(DcMotorEx.Direction.FORWARD);
         m_yellowjacket.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
         m_yellowjacket.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
 
-        m_yellowjacket.setVelocityPIDFCoefficients( // update
-                1.1,
-                0.05,
-                0.0,
-                11.719
+        m_yellowjacket.setVelocityPIDFCoefficients(
+                DashboardConfig.P,
+                DashboardConfig.I,
+                DashboardConfig.D,
+                DashboardConfig.F
         );
 
         m_yellowjacket.setCurrentAlert(5, CurrentUnit.AMPS);
     }
 
-    /**
-     * runs the shooter
-     *
-     * @param targetRPM - set the targetRPM to run the shooter
-     *                    (negative runs backwards, positive runs forward)
-     */
+    private VoltageSensor resolveVoltageSensor(HardwareMap hardwareMap) {
+        try {
+            return hardwareMap.get(VoltageSensor.class, CONTROL_HUB);
+        } catch (IllegalArgumentException ignored) {
+            return hardwareMap.voltageSensor.iterator().hasNext()
+                    ? hardwareMap.voltageSensor.iterator().next()
+                    : null;
+        }
+    }
 
-    // might need to make another method and could change a lot of TeleOp
     public void runShooter(double targetRPM) {
-
         if (numRetries >= MAX_COOLDOWN_RETRIES) {
             m_yellowjacket.setPower(0.0);
             wasRunning = false;
             return;
         }
 
-        // cooldown so the shooter motor can recover
         if (inStallCooldown) {
             m_yellowjacket.setPower(0.0);
 
@@ -85,14 +78,12 @@ public class Shooter implements ElectricalSafeguards {
             wasRunning = false;
         }
 
-        // overcurrent fault protection
         if (inOverCurrentState) {
             m_yellowjacket.setPower(0.0);
             wasRunning = false;
             return;
         }
 
-        // brownout protection
         if (isBrownout()) {
             m_yellowjacket.setPower(0.0);
             wasRunning = false;
@@ -105,7 +96,6 @@ public class Shooter implements ElectricalSafeguards {
             wasRunning = true;
         }
 
-        // stall detection
         if (isStalled()) {
             m_yellowjacket.setPower(0.0);
             inStallCooldown = true;
@@ -115,18 +105,15 @@ public class Shooter implements ElectricalSafeguards {
             return;
         }
 
-        // overcurrent detection (excluding stalls)
         double velocity = Math.abs(m_yellowjacket.getVelocity());
 
         if (isOverCurrent() && velocity >= MIN_VELOCITY) {
-
             if (overCurrentTimer.seconds() >= OVERCURRENT_TIME_SECONDS) {
                 m_yellowjacket.setPower(0.0);
                 inOverCurrentState = true;
                 wasRunning = false;
                 return;
             }
-
         } else {
             overCurrentTimer.reset();
         }
@@ -153,43 +140,33 @@ public class Shooter implements ElectricalSafeguards {
         overCurrentTimer.reset();
     }
 
-    // check if yellow jacket motor is stalled or not
-    // uses timer to prevent motor stopping on start
     @Override
     public boolean isStalled() {
         double velocity = Math.abs(m_yellowjacket.getVelocity());
-
         boolean motorCommanded = wasRunning && !inBrownoutState;
-
-        boolean stallCondition =
-                motorCommanded &&
-                        isOverCurrent() &&
-                        velocity < MIN_VELOCITY;
+        boolean stallCondition = motorCommanded && isOverCurrent() && velocity < MIN_VELOCITY;
 
         if (stallCondition) {
             return stallTimer.seconds() >= STALL_TIME_SECONDS;
-        } else {
-            stallTimer.reset();
-            return false;
         }
+
+        stallTimer.reset();
+        return false;
     }
 
-    // check if yellow jacket motor is drawing excessive current
     @Override
     public boolean isOverCurrent() {
         return m_yellowjacket.isOverCurrent();
     }
 
-    // get current
     @Override
     public double getCurrent() {
         return m_yellowjacket.getCurrent(CurrentUnit.AMPS);
     }
 
-    // get voltage
     @Override
     public double getVoltage() {
-        return m_voltageSensor.getVoltage();
+        return m_voltageSensor != null ? m_voltageSensor.getVoltage() : 0.0;
     }
 
     @Override
@@ -198,7 +175,6 @@ public class Shooter implements ElectricalSafeguards {
 
         if (!inBrownoutState) {
             if (voltage < MIN_VOLTAGE) {
-
                 if (!brownoutTimerStarted) {
                     brownoutTimer.reset();
                     brownoutTimerStarted = true;
@@ -208,31 +184,21 @@ public class Shooter implements ElectricalSafeguards {
                     inBrownoutState = true;
                     brownoutDurationTimer.reset();
                 }
-
             } else {
                 brownoutTimer.reset();
                 brownoutTimerStarted = false;
             }
-
         } else {
-
             if (voltage >= BROWNOUT_RECOVERY_VOLTAGE) {
                 inBrownoutState = false;
                 brownoutTimer.reset();
                 brownoutTimerStarted = false;
             }
-
         }
 
         return inBrownoutState;
     }
 
-    /**
-     * Retrieves the current shooter state for logging.
-     *
-     * @return a ShooterLog object containing the shooter's power
-     *         and whether it is on
-     */
     public ShooterLog logging() {
         double power = m_yellowjacket.getPower();
 

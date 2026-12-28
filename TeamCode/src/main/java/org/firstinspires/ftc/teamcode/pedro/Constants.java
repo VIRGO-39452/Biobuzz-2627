@@ -1,5 +1,10 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
+import static org.firstinspires.ftc.teamcode.Constants.BACK_LEFT;
+import static org.firstinspires.ftc.teamcode.Constants.BACK_RIGHT;
+import static org.firstinspires.ftc.teamcode.Constants.FRONT_LEFT;
+import static org.firstinspires.ftc.teamcode.Constants.FRONT_RIGHT;
+
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
@@ -8,58 +13,51 @@ import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
+import com.pedropathing.revhub.localizers.Encoder;
 import com.pedropathing.revhub.localizers.RevHubIMU;
+import com.pedropathing.revhub.localizers.ThreeWheelConfig;
 import com.pedropathing.revhub.localizers.ThreeWheelIMUConfig;
 import com.pedropathing.revhub.localizers.ThreeWheelIMULocalizer;
+import com.pedropathing.revhub.localizers.ThreeWheelLocalizer;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-// all numbers are subject to change and need to be configured
+import org.firstinspires.ftc.teamcode.Logging.DrivetrainCurrentMonitor;
+
+// All numbers/directions are subject to tuning via Pedro's tuner procedures.
 public class Constants {
-    public static MecanumConfig drivetrainConfig = new MecanumConfig(
-            c -> {
-                c.frontLeftName.set("frontLeft");
-                c.backLeftName.set("backLeft");
-                c.frontRightName.set("frontRight");
-                c.backRightName.set("backRight");
+    // Replace with exact RC config names (port 2 can have no motor attached)
+    public static final String LEFT_ODOMETER_NAME = "d_fr";
+    public static final String RIGHT_ODOMETER_NAME = "d_br";
+    public static final String STRAFE_ODOMETER_NAME = "o_p";
+    public static final String IMU_NAME = "imu";
 
-                // directions need to be changed once motors are oriented
-                c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-                c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
-                c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
-                c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+    public static MecanumConfig drivetrainConfig = new MecanumConfig(c -> {
+        c.frontLeftName.set("d_fl");
+        c.frontRightName.set("d_fr");
+        c.backLeftName.set("d_bl");
+        c.backRightName.set("d_br");
+        c.frontLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.frontRightDirection.set(DcMotorSimple.Direction.FORWARD);
+        c.backLeftDirection.set(DcMotorSimple.Direction.REVERSE);
+        c.backRightDirection.set(DcMotorSimple.Direction.FORWARD);
+    });
 
-                c.manualBrakeMode.set(true);
-            }
-    );
-
-    public static ThreeWheelIMUConfig localizerConfig =
-            new ThreeWheelIMUConfig(c -> {
-
-                // Encoder ports
-                c.leftEncoderName.set("left_odometer");
-                c.rightEncoderName.set("right_odometer");
-                c.strafeEncoderName.set("perp_odometer");
-
-                // IMU
-                c.imuName.set("imu");
-
-                c.imu.set(new RevHubIMU(
-                        new RevHubOrientationOnRobot(
-                                RevHubOrientationOnRobot.LogoFacingDirection.RIGHT,
-                                RevHubOrientationOnRobot.UsbFacingDirection.BACKWARD
-                        )
-                ));
-
-                // Pod offsets: placeholders, inches
-                c.leftPodY.set(0.0);
-                c.rightPodY.set(0.0);
-                c.strafePodX.set(0.0);
-
-                // Encoder directions: placeholders
-                // Determine these using Pedro's tuner.
-            });
+    public static ThreeWheelConfig localizerConfig = new ThreeWheelConfig(c -> {
+        c.leftEncoderName.set("d_fr");
+        c.rightEncoderName.set("d_br");
+        c.strafeEncoderName.set("o_p");
+        c.leftPodY.set(5.743719478314728);
+        c.rightPodY.set(-6.23913133833344);
+        c.strafePodX.set(-6.601360788365021);
+        c.forwardTicksToInches.set(0.0019214595801676575);
+        c.strafeTicksToInches.set(0.0019824880224681976);
+        c.turnTicksToRadians.set(0.001954276908822399);
+        c.leftEncoderDirection.set(Encoder.FORWARD);
+        c.rightEncoderDirection.set(Encoder.FORWARD);
+        c.strafeEncoderDirection.set(Encoder.REVERSE);
+    });
 
     public static ForesightConfig foresightConfig = new ForesightConfig(
             c -> {
@@ -89,9 +87,28 @@ public class Constants {
 
     public static Follower create(HardwareMap h) {
         return new Follower(
-                new ThreeWheelIMULocalizer(h, localizerConfig),
+                new ThreeWheelLocalizer(h, localizerConfig),
                 new Mecanum(h, drivetrainConfig),
                 new Foresight(foresightConfig)
         );
     }
+
+//    public static Follower create(HardwareMap h) {
+//
+//        DrivetrainCurrentMonitor currentMonitor =
+//                new DrivetrainCurrentMonitor(h);
+//
+//        PowerLimitedMecanum drivetrain =
+//                new PowerLimitedMecanum(
+//                        h,
+//                        drivetrainConfig,
+//                        currentMonitor
+//                );
+//
+//        return new Follower(
+//                new ThreeWheelLocalizer(h, localizerConfig),
+//                drivetrain,
+//                new Foresight(foresightConfig)
+//        );
+//    }
 }

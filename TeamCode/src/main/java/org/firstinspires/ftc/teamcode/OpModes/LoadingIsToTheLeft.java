@@ -1,26 +1,32 @@
+
 package org.firstinspires.ftc.teamcode.OpModes;
 
-import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
-
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.ivy.Scheduler;
+
 import static com.pedropathing.ivy.Scheduler.schedule;
-import static com.pedropathing.ivy.commands.Commands.*;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+
+import org.firstinspires.ftc.teamcode.Logging.OpModeStorage;
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+import java.util.List;
 
 @Autonomous(name = "Loading is to the left", group = "Autonomous")
 public class LoadingIsToTheLeft extends LinearOpMode {
 
     private Follower follower;
+    private List<LynxModule> allHubs;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -39,16 +45,46 @@ public class LoadingIsToTheLeft extends LinearOpMode {
 
     @Override
     public void runOpMode() {
+
+        // Initialize bulk caching on both hubs.
+        allHubs = hardwareMap.getAll(LynxModule.class);
+
+        for (LynxModule hub : allHubs) {
+            hub.setBulkCachingMode(
+                    LynxModule.BulkCachingMode.MANUAL
+            );
+        }
+
         Scheduler.reset();
+
         follower = Constants.create(hardwareMap);
+
         follower.setPose(start);
+
+        // Clear cache before initial follower update.
+        clearBulkCaches();
         follower.update();
 
+        telemetry.addLine("Ready");
+        telemetry.update();
+
         waitForStart();
+
+        if (isStopRequested()) {
+            return;
+        }
+
         schedule(autoRoutine());
 
         while (opModeIsActive()) {
+
+            // Clear cached readings once per loop.
+            clearBulkCaches();
+
+            // Update localization and path following.
             follower.update();
+
+            // Execute scheduled commands.
             Scheduler.execute();
 
             telemetry.addData("x", follower.pose().x());
@@ -56,11 +92,31 @@ public class LoadingIsToTheLeft extends LinearOpMode {
             telemetry.addData("heading", follower.pose().heading());
 
             if (follower.currentPath() != null) {
-                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
-                telemetry.addData("Path number", follower.pathIndex());
+                telemetry.addData(
+                        "Current path distance remaining",
+                        follower.distanceToEndpoint()
+                );
+
+                telemetry.addData(
+                        "Path number",
+                        follower.pathIndex()
+                );
             }
 
             telemetry.update();
+        }
+
+        // Save final autonomous pose.
+        OpModeStorage.autoEndPose = follower.pose();
+        OpModeStorage.hasAutoEndPose = true;
+
+        // Stop drivetrain.
+        follower.stop();
+    }
+
+    private void clearBulkCaches() {
+        for (LynxModule hub : allHubs) {
+            hub.clearBulkCache();
         }
     }
 

@@ -7,7 +7,7 @@ public class Constants {
     public static final String CONTROL_HUB = "Control Hub";
 
     // Brownout
-    public static final double MIN_VOLTAGE = 10.0;
+    public static final double MIN_VOLTAGE = 10.5;
     public static final double BROWNOUT_TIME_SECONDS = 0.1;
     public static final double BROWNOUT_RECOVERY_VOLTAGE = MIN_VOLTAGE + 0.5;
 

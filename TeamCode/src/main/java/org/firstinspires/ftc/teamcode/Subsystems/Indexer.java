@@ -1,8 +1,8 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
-import static org.firstinspires.ftc.teamcode.Constants.LEFT_SERVO;
-import static org.firstinspires.ftc.teamcode.Constants.RIGHT_SERVO;
-import static org.firstinspires.ftc.teamcode.Constants.VERT_SERVO;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.LEFT_SERVO;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.RIGHT_SERVO;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.VERT_SERVO;
 
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.HardwareMap;

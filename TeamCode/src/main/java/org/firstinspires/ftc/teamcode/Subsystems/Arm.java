@@ -2,10 +2,9 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
-import static org.firstinspires.ftc.teamcode.Constants.LEFT_ARM_MOTOR;
-import static org.firstinspires.ftc.teamcode.Constants.RIGHT_ARM_MOTOR;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.LEFT_ARM_MOTOR;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.RIGHT_ARM_MOTOR;
 
-import org.firstinspires.ftc.teamcode.Constants;
 import org.firstinspires.ftc.teamcode.Logging.ArmLog;
 
 public class Arm {

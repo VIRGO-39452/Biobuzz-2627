@@ -1,4 +1,4 @@
-package org.firstinspires.ftc.teamcode.Logging;
+package org.firstinspires.ftc.teamcode.Utility;
 
 /**
  * imagines a right triangle ABC with AB being perpendicular to BC

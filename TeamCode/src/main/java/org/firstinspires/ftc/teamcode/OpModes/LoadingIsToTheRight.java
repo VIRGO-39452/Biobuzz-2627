@@ -1,7 +1,6 @@
 
 package org.firstinspires.ftc.teamcode.OpModes;
 
-import static com.pedropathing.api.Paths.*;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -18,7 +17,7 @@ import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 
-import org.firstinspires.ftc.teamcode.Logging.OpModeStorage;
+import org.firstinspires.ftc.teamcode.Utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;

@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.OpModes;
 
-import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.TARGET_TPS;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -13,10 +13,10 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Logging.OpModeStorage;
+import org.firstinspires.ftc.teamcode.Utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.Logging.DrivetrainCurrentMonitor;
-import org.firstinspires.ftc.teamcode.Utils;
+import org.firstinspires.ftc.teamcode.Utility.DrivetrainCurrentMonitor;
+import org.firstinspires.ftc.teamcode.Utility.Utils;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;

@@ -1,10 +1,5 @@
 package org.firstinspires.ftc.teamcode.pedro;
 
-import static org.firstinspires.ftc.teamcode.Constants.BACK_LEFT;
-import static org.firstinspires.ftc.teamcode.Constants.BACK_RIGHT;
-import static org.firstinspires.ftc.teamcode.Constants.FRONT_LEFT;
-import static org.firstinspires.ftc.teamcode.Constants.FRONT_RIGHT;
-
 import com.pedropathing.algorithm.Foresight;
 import com.pedropathing.algorithm.ForesightConfig;
 import com.pedropathing.controllers.Controller;
@@ -14,16 +9,10 @@ import com.pedropathing.math.Vector2D;
 import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
 import com.pedropathing.revhub.localizers.Encoder;
-import com.pedropathing.revhub.localizers.RevHubIMU;
 import com.pedropathing.revhub.localizers.ThreeWheelConfig;
-import com.pedropathing.revhub.localizers.ThreeWheelIMUConfig;
-import com.pedropathing.revhub.localizers.ThreeWheelIMULocalizer;
 import com.pedropathing.revhub.localizers.ThreeWheelLocalizer;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-
-import org.firstinspires.ftc.teamcode.Logging.DrivetrainCurrentMonitor;
 
 // All numbers/directions are subject to tuning via Pedro's tuner procedures.
 public class Constants {

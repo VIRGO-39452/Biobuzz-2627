@@ -1,12 +1,12 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
-import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_RECOVERY_VOLTAGE;
-import static org.firstinspires.ftc.teamcode.Constants.BROWNOUT_TIME_SECONDS;
-import static org.firstinspires.ftc.teamcode.Constants.CONTROL_HUB;
-import static org.firstinspires.ftc.teamcode.Constants.MIN_VELOCITY;
-import static org.firstinspires.ftc.teamcode.Constants.MIN_VOLTAGE;
-import static org.firstinspires.ftc.teamcode.Constants.STALL_TIME_SECONDS;
-import static org.firstinspires.ftc.teamcode.Constants.YELLOW_JACKET_INTAKE;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.BROWNOUT_RECOVERY_VOLTAGE;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.BROWNOUT_TIME_SECONDS;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.CONTROL_HUB;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.MIN_VELOCITY;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.MIN_VOLTAGE;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.STALL_TIME_SECONDS;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.YELLOW_JACKET_INTAKE;
 
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;

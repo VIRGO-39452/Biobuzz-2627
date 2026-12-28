@@ -3,7 +3,7 @@ package org.firstinspires.ftc.teamcode.OpModes;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
-import static org.firstinspires.ftc.teamcode.Constants.TARGET_TPS;
+import static org.firstinspires.ftc.teamcode.Utility.Constants.TARGET_TPS;
 
 import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
@@ -17,9 +17,9 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Logging.OpModeStorage;
+import org.firstinspires.ftc.teamcode.Utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.Robot;
-import org.firstinspires.ftc.teamcode.Logging.DrivetrainCurrentMonitor;
+import org.firstinspires.ftc.teamcode.Utility.DrivetrainCurrentMonitor;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;

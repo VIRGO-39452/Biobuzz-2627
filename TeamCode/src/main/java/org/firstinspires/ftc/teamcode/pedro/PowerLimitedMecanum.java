@@ -6,10 +6,9 @@ import com.pedropathing.revhub.drivetrains.MecanumConfig;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
-import org.firstinspires.ftc.teamcode.Logging.DrivetrainCurrentMonitor;
+import org.firstinspires.ftc.teamcode.Utility.DrivetrainCurrentMonitor;
 
 import java.util.HashMap;
 import java.util.Map;

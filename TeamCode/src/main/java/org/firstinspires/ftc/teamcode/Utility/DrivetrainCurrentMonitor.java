@@ -19,8 +19,10 @@ public class DrivetrainCurrentMonitor {
     private final VoltageSensor voltageSensor;
 
     private final ElapsedTime sampleTimer = new ElapsedTime();
-    private final ElapsedTime faultTimer = new ElapsedTime();
-    private final ElapsedTime recoveryTimer = new ElapsedTime();
+    private final ElapsedTime voltageFaultTimer = new ElapsedTime();
+    private final ElapsedTime currentFaultTimer = new ElapsedTime();
+    private final ElapsedTime voltageRecoveryTimer = new ElapsedTime();
+    private final ElapsedTime currentRecoveryTimer = new ElapsedTime();
 
     private double frontLeftCurrent = 0.0;
     private double frontRightCurrent = 0.0;
@@ -30,121 +32,166 @@ public class DrivetrainCurrentMonitor {
     private double voltage = 0.0;
 
     private boolean hasSample = false;
-    private boolean faultTiming = false;
-    private boolean recoveryTiming = false;
 
-    private boolean limited = false;
+    private boolean voltageFaultTiming = false;
+    private boolean currentFaultTiming = false;
+    private boolean voltageRecoveryTiming = false;
+    private boolean currentRecoveryTiming = false;
+
+    private boolean voltageLimited = false;
+    private boolean currentLimited = false;
 
     public DrivetrainCurrentMonitor(HardwareMap hardwareMap) {
-
         frontLeft = hardwareMap.get(DcMotorEx.class, FRONT_LEFT);
         frontRight = hardwareMap.get(DcMotorEx.class, FRONT_RIGHT);
-
         backLeft = hardwareMap.get(DcMotorEx.class, BACK_LEFT);
         backRight = hardwareMap.get(DcMotorEx.class, BACK_RIGHT);
 
-        voltageSensor = hardwareMap.get(
-                VoltageSensor.class,
-                CONTROL_HUB
-        );
+        voltageSensor = resolveVoltageSensor(hardwareMap);
+    }
+
+    private VoltageSensor resolveVoltageSensor(HardwareMap hardwareMap) {
+        try {
+            return hardwareMap.get(VoltageSensor.class, CONTROL_HUB);
+        } catch (IllegalArgumentException ignored) {
+            return hardwareMap.voltageSensor.iterator().hasNext()
+                    ? hardwareMap.voltageSensor.iterator().next()
+                    : null;
+        }
     }
 
     /**
-     * Samples current and voltage every 100 milliseconds.
-     * Also updates the protection state.
+     * Samples current and voltage at DRIVETRAIN_SAMPLE_INTERVAL_SECONDS
+     * and updates independent voltage and current protection states.
      */
     public void update() {
-
-        if (hasSample &&
-                sampleTimer.seconds() < DRIVETRAIN_SAMPLE_INTERVAL_SECONDS) {
+        if (hasSample && sampleTimer.seconds() < DRIVETRAIN_SAMPLE_INTERVAL_SECONDS) {
             return;
         }
 
-        frontLeftCurrent = Math.abs(
-                frontLeft.getCurrent(CurrentUnit.AMPS)
-        );
-
-        frontRightCurrent = Math.abs(
-                frontRight.getCurrent(CurrentUnit.AMPS)
-        );
-
-        backLeftCurrent = Math.abs(
-                backLeft.getCurrent(CurrentUnit.AMPS)
-        );
-
-        backRightCurrent = Math.abs(
-                backRight.getCurrent(CurrentUnit.AMPS)
-        );
-
-        voltage = voltageSensor.getVoltage();
+        frontLeftCurrent = Math.abs(frontLeft.getCurrent(CurrentUnit.AMPS));
+        frontRightCurrent = Math.abs(frontRight.getCurrent(CurrentUnit.AMPS));
+        backLeftCurrent = Math.abs(backLeft.getCurrent(CurrentUnit.AMPS));
+        backRightCurrent = Math.abs(backRight.getCurrent(CurrentUnit.AMPS));
+        voltage = voltageSensor != null ? voltageSensor.getVoltage() : 0.0;
 
         hasSample = true;
         sampleTimer.reset();
 
-        updateProtectionState();
+        updateVoltageState();
+        updateCurrentState();
     }
 
-    private void updateProtectionState() {
+    private void updateVoltageState() {
+        if (voltageSensor == null) {
+            voltageLimited = false;
+            voltageFaultTiming = false;
+            voltageRecoveryTiming = false;
+            return;
+        }
 
-        boolean voltageFault = voltage < MIN_VOLTAGE;
-
-        boolean currentFault =
-                getTotalCurrent() >= DRIVETRAIN_MAX_TOTAL_CURRENT_AMPS;
-
-        // A voltage or current fault starts the protection timer.
-        if (voltageFault || currentFault) {
-
-            recoveryTiming = false;
-
-            if (!faultTiming) {
-                faultTimer.reset();
-                faultTiming = true;
+        if (voltage < MIN_VOLTAGE) {
+            voltageRecoveryTiming = false;
+            if (!voltageFaultTiming) {
+                voltageFaultTimer.reset();
+                voltageFaultTiming = true;
             }
-
-            // Require the fault to persist before limiting power.
-            if (faultTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
-                limited = true;
+            if (voltageFaultTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
+                voltageLimited = true;
             }
-
             return;
         }
 
-        faultTiming = false;
+        voltageFaultTiming = false;
 
-        // Nothing to recover if protection mode is inactive.
-        if (!limited) {
-            recoveryTiming = false;
+        if (!voltageLimited) {
+            voltageRecoveryTiming = false;
             return;
         }
 
-        // Both voltage and current must recover.
-        boolean recovered =
-                voltage >= BROWNOUT_RECOVERY_VOLTAGE &&
-                        getTotalCurrent() <= DRIVETRAIN_CURRENT_RECOVERY_AMPS;
-
-        if (!recovered) {
-            recoveryTiming = false;
+        if (voltage < BROWNOUT_RECOVERY_VOLTAGE) {
+            voltageRecoveryTiming = false;
             return;
         }
 
-        // Require stable recovery to prevent rapid switching.
-        if (!recoveryTiming) {
-            recoveryTimer.reset();
-            recoveryTiming = true;
+        if (!voltageRecoveryTiming) {
+            voltageRecoveryTimer.reset();
+            voltageRecoveryTiming = true;
         }
 
-        if (recoveryTimer.seconds() >= DRIVETRAIN_RECOVERY_TIME_SECONDS) {
-            limited = false;
-            recoveryTiming = false;
+        if (voltageRecoveryTimer.seconds() >= DRIVETRAIN_RECOVERY_TIME_SECONDS) {
+            voltageLimited = false;
+            voltageRecoveryTiming = false;
         }
+    }
+
+    private void updateCurrentState() {
+        double totalCurrent = getTotalCurrent();
+
+        if (totalCurrent >= DRIVETRAIN_MAX_TOTAL_CURRENT_AMPS) {
+            currentRecoveryTiming = false;
+            if (!currentFaultTiming) {
+                currentFaultTimer.reset();
+                currentFaultTiming = true;
+            }
+            if (currentFaultTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
+                currentLimited = true;
+            }
+            return;
+        }
+
+        currentFaultTiming = false;
+
+        if (!currentLimited) {
+            currentRecoveryTiming = false;
+            return;
+        }
+
+        if (totalCurrent > DRIVETRAIN_CURRENT_RECOVERY_AMPS) {
+            currentRecoveryTiming = false;
+            return;
+        }
+
+        if (!currentRecoveryTiming) {
+            currentRecoveryTimer.reset();
+            currentRecoveryTiming = true;
+        }
+
+        if (currentRecoveryTimer.seconds() >= DRIVETRAIN_RECOVERY_TIME_SECONDS) {
+            currentLimited = false;
+            currentRecoveryTiming = false;
+        }
+    }
+
+    public void reset() {
+        hasSample = false;
+        voltageFaultTiming = false;
+        currentFaultTiming = false;
+        voltageRecoveryTiming = false;
+        currentRecoveryTiming = false;
+        voltageLimited = false;
+        currentLimited = false;
+        sampleTimer.reset();
+        voltageFaultTimer.reset();
+        currentFaultTimer.reset();
+        voltageRecoveryTimer.reset();
+        currentRecoveryTimer.reset();
     }
 
     public double getPowerScale() {
-        return limited ? DRIVETRAIN_LIMIT_POWER : 1.0;
+        return isLimited() ? DRIVETRAIN_LIMIT_POWER : 1.0;
     }
 
     public boolean isLimited() {
-        return limited;
+        return voltageLimited || currentLimited;
+    }
+
+    public boolean isVoltageLimited() {
+        return voltageLimited;
+    }
+
+    public boolean isCurrentLimited() {
+        return currentLimited;
     }
 
     public double getVoltage() {

@@ -60,7 +60,7 @@ public class Shooter implements ElectricalSafeguards {
         }
     }
 
-    public void runShooter(double targetRPM) {
+    public void runShooter(double targetTPS) {
         if (numRetries >= MAX_COOLDOWN_RETRIES) {
             m_yellowjacket.setPower(0.0);
             wasRunning = false;
@@ -122,8 +122,7 @@ public class Shooter implements ElectricalSafeguards {
             m_yellowjacket.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         }
 
-        double ticksPerSecond = (targetRPM * TPR) / 60.0;
-        m_yellowjacket.setVelocity(-ticksPerSecond);
+        m_yellowjacket.setVelocity(-targetTPS);
     }
 
     public void stopShooter() {

@@ -58,7 +58,7 @@ public class Intake implements ElectricalSafeguards {
 
     public void runIntake(double power) {
         this.power = power;
-        m_yellowjacket.setPower(power);
+        m_yellowjacket.setPower(-power);
     }
 
     public void stopIntake() {

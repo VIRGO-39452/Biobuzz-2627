@@ -46,6 +46,12 @@ public class TeleOpMode extends OpMode {
     private boolean g2ReverseIndexer = false;
     private boolean g2ReverseShooter = false;
     private boolean g2AutoShoot = false;
+    private boolean g2ArmDownPressed = false;
+    private boolean g2ArmUpPressed = false;
+
+    // edge-detection latches so holding dpad doesnt reset the arm timer
+    private boolean prevArmDownPressed = false;
+    private boolean prevArmUpPressed = false;
 
     private Follower follower;
     private Robot robot;
@@ -97,6 +103,7 @@ public class TeleOpMode extends OpMode {
 
         // subsystem code
         updateIntake();
+        updateArm();
 
         if (g2AutoShoot) {
             autoAimShoot();
@@ -151,6 +158,12 @@ public class TeleOpMode extends OpMode {
 
         // right set of buttons on the right (B / Circle), auto aim and shooter
         g2AutoShoot = gamepad2.b;
+
+        // dpad down, put arm down
+        g2ArmDownPressed = gamepad2.dpad_down;
+
+        // dpad up, put arm up
+        g2ArmUpPressed = gamepad2.dpad_up;
     }
 
     private DrivePowers computeDrivePowers() {
@@ -238,6 +251,19 @@ public class TeleOpMode extends OpMode {
         } else {
             robot.intake.stopIntake(); // stop intake as default
         }
+    }
+
+    private void updateArm() {
+        if (g2ArmDownPressed && !prevArmDownPressed) {
+            robot.arm.startArmDown();
+        } else if (g2ArmUpPressed && !prevArmUpPressed) {
+            robot.arm.startArmUp();
+        }
+
+        prevArmDownPressed = g2ArmDownPressed;
+        prevArmUpPressed = g2ArmUpPressed;
+
+        robot.arm.update();
     }
 
     private void updateShooterAndIndexer(double target_TeePS, boolean autoShootActive) {
@@ -331,6 +357,7 @@ public class TeleOpMode extends OpMode {
                         + " BR=" + driveCurrentMonitor.getBackRightCurrent()
                         + " tot=" + driveCurrentMonitor.getTotalCurrent()
         );
+        telemetry.addData("Arm", "busy=" + robot.arm.isBusy());
     }
 
     @Override
@@ -339,6 +366,7 @@ public class TeleOpMode extends OpMode {
         robot.shooter.stopShooter();
         robot.indexer.stop();
         robot.intake.stopIntake();
+        robot.arm.stop();
         follower.stop(); // stop pedro
 
         driveCurrentMonitor.reset(); // reset brownout detection

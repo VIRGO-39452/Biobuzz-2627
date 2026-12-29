@@ -13,7 +13,9 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Robot;
+import org.firstinspires.ftc.teamcode.Utility.AutoShoot;
 import org.firstinspires.ftc.teamcode.Utility.DrivetrainCurrentMonitor;
 import org.firstinspires.ftc.teamcode.Utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -43,6 +45,7 @@ public class TeleOpMode extends OpMode {
     private float g2ShooterTrigger = 0.0f;
     private boolean g2ReverseIndexer = false;
     private boolean g2ReverseShooter = false;
+    private boolean g2AutoShoot = false;
 
     private Follower follower;
     private Robot robot;
@@ -92,13 +95,18 @@ public class TeleOpMode extends OpMode {
         // read controls
         pollControls();
 
-        // drivetrain logic w/ pedro!
-        follower.manual(computeDrivePowers());
-        follower.update();
-
         // subsystem code
         updateIntake();
-        updateShooterAndIndexer();
+
+        if (g2AutoShoot) {
+            autoAimShoot();
+        } else {
+            follower.manual(computeDrivePowers());
+            updateShooterAndIndexer(TARGET_TPS, false);
+        }
+
+        // update pedro once per loop
+        follower.update();
 
         // safeguards
         updateSafeguards();
@@ -138,8 +146,11 @@ public class TeleOpMode extends OpMode {
         // right set of buttons on the left (X / Square), reverse indexer
         g2ReverseIndexer = gamepad2.x;
 
-        // right set of buttons on the right (B / Circle), reverse shooter
-        g2ReverseShooter = gamepad2.b;
+        // right set of buttons on the bottom (A / Triangle), reverse shooter
+        g2ReverseShooter = gamepad2.a;
+
+        // right set of buttons on the right (B / Circle), auto aim and shooter
+        g2AutoShoot = gamepad2.b;
     }
 
     private DrivePowers computeDrivePowers() {
@@ -178,6 +189,47 @@ public class TeleOpMode extends OpMode {
         );
     }
 
+    private void autoAimShoot() {
+        Pose currPose = follower.pose(); // get current pose
+        Pose chosenPose = null;
+
+        // lock in dead zones
+        // if y of bot is less than y of lower shooter, target lower hive
+        // if y of bot is greater than y of higher shooter, target higher hive
+        // returns null if y is between the y vals of the hives bc impossible to shoot
+        if (currPose.y() < AutoShoot.lowerHive.y()) {
+            chosenPose = AutoShoot.lowerHive;
+        } else if (currPose.y() > AutoShoot.upperHive.y()) {
+            chosenPose = AutoShoot.upperHive;
+        }
+
+        if (chosenPose == null) {
+            telemetry.addLine("Invalid position to AutoShoot."); // tell operator u cant shoot from here
+            follower.manual(computeDrivePowers()); // use default drive mode
+            updateShooterAndIndexer(TARGET_TPS, false); // do regular TPS for shooter + indexer
+            return; // exit function
+        }
+
+        double deltaX = chosenPose.x() - currPose.x(); // horiz distance
+        double deltaY = chosenPose.y() - currPose.y(); // vert distance
+        double distance = Math.hypot(deltaX, deltaY); // shortest distance (using trig)
+
+        double targetTps = AutoShoot.model(distance); // AI MODEL YAYYYYYYYYY (dedicated to jasmin (dont remove))
+
+        double bearingToTarget = Math.atan2(deltaY, deltaX); // use trig again for angle to turn
+        double desiredChassisHeading = AngleUnit.normalizeRadians(bearingToTarget + Math.PI); // add pi (180 deg) because shooter is in the back
+
+        // make the bot go to the pose
+        follower.hold(new Pose(
+                currPose.x(),
+                currPose.y(),
+                desiredChassisHeading
+        ));
+
+        // run shooter at the MACHINE LEARNING MODELS PREDICTED TPS!
+        updateShooterAndIndexer(targetTps, true);
+    }
+
     private void updateIntake() {
         if (g2IntakeReverse) {
             robot.intake.runIntake(-1.0); // reverse intake
@@ -188,11 +240,12 @@ public class TeleOpMode extends OpMode {
         }
     }
 
-    private void updateShooterAndIndexer() {
+    private void updateShooterAndIndexer(double target_TeePS, boolean autoShootActive) {
         double currentTPS = robot.shooter.logging().getSpeed();
-        double targetTPS = g2ShooterTrigger * TARGET_TPS;
+        double effectiveTrigger = autoShootActive ? 1.0 : g2ShooterTrigger;
+        double targetTPS = effectiveTrigger * target_TeePS;
 
-        if (g2ShooterTrigger > TRIGGER_DEADZONE) {
+        if (effectiveTrigger > TRIGGER_DEADZONE) {
             // run shooter
             robot.shooter.runShooter(targetTPS);
 

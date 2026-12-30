@@ -37,12 +37,12 @@ public class Constants {
         c.leftEncoderName.set("d_fr");
         c.rightEncoderName.set("d_br");
         c.strafeEncoderName.set("o_p");
-        c.leftPodY.set(5.743719478314728);
-        c.rightPodY.set(-6.23913133833344);
-        c.strafePodX.set(-6.601360788365021);
-        c.forwardTicksToInches.set(0.0019214595801676575);
-        c.strafeTicksToInches.set(0.0019824880224681976);
-        c.turnTicksToRadians.set(0.001954276908822399);
+        c.leftPodY.set(5.9721044469649796);
+        c.rightPodY.set(-6.338932194692973);
+        c.strafePodX.set(-6.594582387054102);
+        c.forwardTicksToInches.set(0.0019466610766814532);
+        c.strafeTicksToInches.set(0.0019568620629674726);
+        c.turnTicksToRadians.set(0.0019698114172248867);
         c.leftEncoderDirection.set(Encoder.FORWARD);
         c.rightEncoderDirection.set(Encoder.FORWARD);
         c.strafeEncoderDirection.set(Encoder.REVERSE);

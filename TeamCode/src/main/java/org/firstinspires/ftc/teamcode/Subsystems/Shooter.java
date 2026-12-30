@@ -19,7 +19,6 @@ public class Shooter implements ElectricalSafeguards {
     private final VoltageSensor m_voltageSensor;
     private final ElapsedTime stallTimer = new ElapsedTime();
     private final ElapsedTime brownoutTimer = new ElapsedTime();
-    private final ElapsedTime brownoutDurationTimer = new ElapsedTime();
     private final ElapsedTime overCurrentTimer = new ElapsedTime();
     private boolean wasRunning = false;
     private final double TPR = 537.7;
@@ -135,7 +134,6 @@ public class Shooter implements ElectricalSafeguards {
         numRetries = 0;
         stallCooldownTimer.reset();
         brownoutTimer.reset();
-        brownoutDurationTimer.reset();
         overCurrentTimer.reset();
     }
 
@@ -181,7 +179,6 @@ public class Shooter implements ElectricalSafeguards {
 
                 if (brownoutTimer.seconds() >= BROWNOUT_TIME_SECONDS) {
                     inBrownoutState = true;
-                    brownoutDurationTimer.reset();
                 }
             } else {
                 brownoutTimer.reset();

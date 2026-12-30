@@ -20,21 +20,23 @@ import org.firstinspires.ftc.teamcode.Logging.IntakeLog;
 
 public class Intake implements ElectricalSafeguards {
     private final DcMotorEx m_yellowjacket;
-    private final VoltageSensor m_voltageSensor;
-
+    private final VoltageSensor voltageSensor;
     public static final int MAX_COOLDOWN_RETRIES = 2;
     public int numRetries = 0;
-
     private static final double CURRENT_ALERT_AMPS = 7.0;
-
     private double power = 0.0;
-
     private final ElapsedTime stallTimer = new ElapsedTime();
     private boolean stallTimerStarted = false;
-
+    private final ElapsedTime stallCooldownTimer = new ElapsedTime();
+    private boolean inStallCooldown = false;
+    private static final double STALL_COOLDOWN_SECONDS = 2.0;
+    private final ElapsedTime overCurrentTimer = new ElapsedTime(); // checks whether current is stable
+    private boolean inOverCurrentState = false;
+    private static final double OVERCURRENT_TIME_SECONDS = 0.5;
     private final ElapsedTime brownoutTimer = new ElapsedTime();
     private boolean brownoutTimerStarted = false;
     private boolean inBrownoutState = false;
+    private boolean wasRunning = false;
 
     public Intake(HardwareMap hardwareMap) {
         m_yellowjacket = hardwareMap.get(DcMotorEx.class, YELLOW_JACKET_INTAKE);
@@ -43,7 +45,7 @@ public class Intake implements ElectricalSafeguards {
         m_yellowjacket.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
         m_yellowjacket.setCurrentAlert(CURRENT_ALERT_AMPS, CurrentUnit.AMPS);
 
-        m_voltageSensor = resolveVoltageSensor(hardwareMap);
+        voltageSensor = resolveVoltageSensor(hardwareMap);
     }
 
     private VoltageSensor resolveVoltageSensor(HardwareMap hardwareMap) {
@@ -57,20 +59,91 @@ public class Intake implements ElectricalSafeguards {
     }
 
     public void runIntake(double power) {
-        this.power = power;
+        if (Math.abs(power) <= 0.01) {
+            stopIntake();
+            return;
+        }
+
+        if (numRetries >= MAX_COOLDOWN_RETRIES) {
+            m_yellowjacket.setPower(0.0);
+            wasRunning = false;
+            return;
+        }
+
+        if (inStallCooldown) {
+            m_yellowjacket.setPower(0.0);
+
+            if (stallCooldownTimer.seconds() < STALL_COOLDOWN_SECONDS) {
+                return;
+            }
+
+            wasRunning = false;
+            inStallCooldown = false;
+
+        }
+
+        if (inOverCurrentState) {
+            m_yellowjacket.setPower(0.0);
+            wasRunning = false;
+            return;
+        }
+
+        if (isBrownout()) {
+            m_yellowjacket.setPower(0.0);
+            wasRunning = false;
+            return;
+        }
+
+        if (!wasRunning) {
+            stallTimer.reset();
+            overCurrentTimer.reset();
+            wasRunning = true;
+        }
+
+        if (isStalled()) {
+            m_yellowjacket.setPower(0.0);
+            inStallCooldown = true;
+            stallCooldownTimer.reset();
+            numRetries++;
+            wasRunning = false;
+            return;
+        }
+
+        double velocity = Math.abs(m_yellowjacket.getVelocity());
+
+        if (isOverCurrent() && velocity >= MIN_VELOCITY) {
+            if (overCurrentTimer.seconds() >= OVERCURRENT_TIME_SECONDS) {
+                m_yellowjacket.setPower(0.0);
+                inOverCurrentState = true;
+                wasRunning = false;
+                return;
+            }
+        }
+        else {
+            overCurrentTimer.reset();
+        }
+
         m_yellowjacket.setPower(-power);
     }
 
     public void stopIntake() {
-        this.power = 0.0;
-        stallTimer.reset();
-        stallTimerStarted = false;
         m_yellowjacket.setPower(0.0);
+        wasRunning = false;
+        stallTimerStarted = false;
+        inStallCooldown = false;
+        inBrownoutState = false;
+        brownoutTimerStarted = false;
+        inOverCurrentState = false;
+        numRetries = 0;
+        stallTimer.reset();
+        stallCooldownTimer.reset();
+        brownoutTimer.reset();
+        overCurrentTimer.reset();
     }
 
     @Override
     public boolean isStalled() {
-        boolean powerCommanded = Math.abs(power) > 0.01;
+        boolean powerCommanded = Math.abs(m_yellowjacket.getPower()) > 0.01 && !inBrownoutState;
         boolean lowVelocity = Math.abs(m_yellowjacket.getVelocity()) < MIN_VELOCITY;
         boolean stallCondition = powerCommanded && isOverCurrent() && lowVelocity;
 
@@ -115,7 +188,8 @@ public class Intake implements ElectricalSafeguards {
             brownoutTimerStarted = false;
             return false;
         }
-        return true;
+
+        return inBrownoutState;
     }
 
     @Override
@@ -125,7 +199,7 @@ public class Intake implements ElectricalSafeguards {
 
     @Override
     public double getVoltage() {
-        return m_voltageSensor != null ? m_voltageSensor.getVoltage() : 0.0;
+        return voltageSensor != null ? voltageSensor.getVoltage() : 0.0;
     }
 
     @Override

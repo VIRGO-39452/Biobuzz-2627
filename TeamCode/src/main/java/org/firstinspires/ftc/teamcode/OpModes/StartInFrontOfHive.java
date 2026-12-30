@@ -17,9 +17,11 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
-import org.firstinspires.ftc.teamcode.Utility.OpModeStorage;
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.Robot;
+import org.firstinspires.ftc.teamcode.Utility.AutoShoot;
 import org.firstinspires.ftc.teamcode.Utility.DrivetrainCurrentMonitor;
+import org.firstinspires.ftc.teamcode.Utility.OpModeStorage;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import java.util.List;
@@ -40,6 +42,10 @@ public class StartInFrontOfHive extends LinearOpMode {
     private static final double AUTO_DURATION = 30.0;
     private static final double SPIN_TIME = 0.5;
     private static final double SHOOTING_TIME = 3.0;
+
+    private static final double TPS_TOLERANCE = 50.0;
+    private static final double MAX_SPIN_TIME = 2.0; // safety fallback so auto doesn't hang
+    private double lastTargetTps = TARGET_TPS;
 
     private Command activeCommand;
 
@@ -116,41 +122,24 @@ public class StartInFrontOfHive extends LinearOpMode {
 
             Scheduler.execute();
 
-            telemetry.addData(
-                    "Time:",
-                    autoTimer.seconds()
-            );
-
+            telemetry.addData("Time:", autoTimer.seconds());
             telemetry.addData(
                     "Time Remaining:",
-                    Math.max(
-                            0,
-                            AUTO_DURATION - autoTimer.seconds()
-                    )
+                    Math.max(0, AUTO_DURATION - autoTimer.seconds())
             );
 
             telemetry.addData("X:", follower.pose().x());
             telemetry.addData("Y:", follower.pose().y());
-
-            telemetry.addData(
-                    "Heading:",
-                    follower.pose().heading()
-            );
+            telemetry.addData("Heading:", follower.pose().heading());
 
             if (follower.currentPath() != null) {
-
                 telemetry.addData(
                         "Current Path Distance Remaining",
                         follower.distanceToEndpoint()
                 );
-
-                telemetry.addData(
-                        "Path Number",
-                        follower.pathIndex()
-                );
+                telemetry.addData("Path Number", follower.pathIndex());
             }
 
-            // Drivetrain current telemetry.
             addDriveCurrentTelemetry();
 
             telemetry.update();
@@ -160,7 +149,6 @@ public class StartInFrontOfHive extends LinearOpMode {
 
         if (activeCommand != null
                 && Scheduler.isScheduled(activeCommand)) {
-
             Scheduler.cancel(activeCommand);
         }
 
@@ -172,7 +160,6 @@ public class StartInFrontOfHive extends LinearOpMode {
     }
 
     public Command autoRoutine() {
-
         return sequential(
                 follow(follower, path1()),
                 shootingRoutine(),
@@ -181,85 +168,100 @@ public class StartInFrontOfHive extends LinearOpMode {
     }
 
     public Command shootingRoutine() {
-
         return sequential(
 
-                // Spin up the shooter.
+                // auto aim and spin up until TPS is within ±50 of target (or timeout).
                 Command.build()
                         .setStart(mechanismTimer::reset)
-                        .setExecute(
-                                () -> robot.shooter.runShooter(TARGET_TPS)
-                        )
-                        .setDone(
-                                () -> mechanismTimer.seconds() >= SPIN_TIME
-                        )
+                        .setExecute(() -> autoAimShootForAuto(false))
+                        .setDone(() -> isShooterAtTargetTps(lastTargetTps)
+                                || mechanismTimer.seconds() >= MAX_SPIN_TIME)
                         .setEnd(endCondition -> {
                         }),
 
-                // Feed game elements while the shooter runs.
+                // feed game elements while continuing to auto-aim and shoot.
                 Command.build()
                         .setStart(mechanismTimer::reset)
-                        .setExecute(() -> {
-
-                            robot.shooter.runShooter(TARGET_TPS);
-
-                            robot.indexer.startIndexer(1, 1, 1);
-                        })
-                        .setDone(
-                                () -> mechanismTimer.seconds() >= SHOOTING_TIME
-                        )
+                        .setExecute(() -> autoAimShootForAuto(true))
+                        .setDone(() -> mechanismTimer.seconds() >= SHOOTING_TIME)
                         .setEnd(endCondition -> stopMechanisms())
         );
     }
 
-    private void stopMechanisms() {
+    private boolean isShooterAtTargetTps(double targetTps) {
+        double currentTps = getCurrentShooterTps();
+        return Math.abs(currentTps - targetTps) <= TPS_TOLERANCE;
+    }
 
+    private double getCurrentShooterTps() {
+        return robot.shooter.logging().getSpeed();
+    }
+
+    private void autoAimShootForAuto(boolean feedIndexer) { // very creative name
+        Pose currPose = follower.pose();
+        Pose chosenPose = null;
+
+        if (currPose.y() < AutoShoot.lowerHive.y()) {
+            chosenPose = AutoShoot.lowerHive;
+        } else if (currPose.y() > AutoShoot.upperHive.y()) {
+            chosenPose = AutoShoot.upperHive;
+        }
+
+        if (chosenPose == null) {
+            telemetry.addLine("Invalid position to AutoShoot");
+            lastTargetTps = TARGET_TPS;
+            updateShooterAndIndexer(TARGET_TPS, false);
+            return;
+        }
+
+        double deltaX = chosenPose.x() - currPose.x();
+        double deltaY = chosenPose.y() - currPose.y();
+        double distance = Math.hypot(deltaX, deltaY);
+
+        double targetTps = AutoShoot.model(distance);
+        lastTargetTps = targetTps;
+
+        double bearingToTarget = Math.atan2(deltaY, deltaX);
+        double desiredChassisHeading =
+                AngleUnit.normalizeRadians(bearingToTarget + Math.PI);
+
+        follower.hold(new Pose(
+                currPose.x(),
+                currPose.y(),
+                desiredChassisHeading
+        ));
+
+        updateShooterAndIndexer(targetTps, feedIndexer);
+    }
+
+    private void updateShooterAndIndexer(double targetTps, boolean feedIndexer) {
+        robot.shooter.runShooter(targetTps);
+        if (feedIndexer) {
+            robot.indexer.startIndexer(1, 1, 1);
+        } else {
+            robot.indexer.stop();
+        }
+    }
+
+    private void stopMechanisms() {
         robot.indexer.stop();
         robot.shooter.stopShooter();
     }
 
     private void addDriveCurrentTelemetry() {
-
         telemetry.addLine("--- DRIVETRAIN CURRENT ---");
-
-        telemetry.addData(
-                "Front Left (A)",
-                "%.2f",
-                driveCurrentMonitor.getFrontLeftCurrent()
-        );
-
-        telemetry.addData(
-                "Front Right (A)",
-                "%.2f",
-                driveCurrentMonitor.getFrontRightCurrent()
-        );
-
-        telemetry.addData(
-                "Back Left (A)",
-                "%.2f",
-                driveCurrentMonitor.getBackLeftCurrent()
-        );
-
-        telemetry.addData(
-                "Back Right (A)",
-                "%.2f",
-                driveCurrentMonitor.getBackRightCurrent()
-        );
-
-        telemetry.addData(
-                "Total Drive Current (A)",
-                "%.2f",
-                driveCurrentMonitor.getTotalCurrent()
-        );
+        telemetry.addData("Front Left (A)", "%.2f", driveCurrentMonitor.getFrontLeftCurrent());
+        telemetry.addData("Front Right (A)", "%.2f", driveCurrentMonitor.getFrontRightCurrent());
+        telemetry.addData("Back Left (A)", "%.2f", driveCurrentMonitor.getBackLeftCurrent());
+        telemetry.addData("Back Right (A)", "%.2f", driveCurrentMonitor.getBackRightCurrent());
+        telemetry.addData("Total Drive Current (A)", "%.2f", driveCurrentMonitor.getTotalCurrent());
     }
 
     public Path path1() {
-
         return Paths.line(start, path1).linear(start, path1);
     }
 
     public Path path2() {
-
         return Paths.curve(
                 point2Start,
                 point2Control1,

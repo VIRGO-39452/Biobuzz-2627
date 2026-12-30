@@ -1,8 +1,7 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
-import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import static org.firstinspires.ftc.teamcode.Utility.Constants.LEFT_ARM_MOTOR;
@@ -18,80 +17,63 @@ public class Arm {
         MOVING_UP
     }
 
-    private final CRServo m_left;
-    private final CRServo m_right;
+    private final Servo m_left;
+    private final Servo m_right;
     private final ElapsedTime m_timer = new ElapsedTime();
 
-    // Rough stopping times (seconds) for ~90 deg swing from TOP (0 deg) to BOTTOM (90 deg).
-    // Tune on the robot; split left/right if one side creeps or drags more.
-    private static final double L_DOWN_TIME_SEC = 0.45; // verify this
-    private static final double R_DOWN_TIME_SEC = 0.45; // verify this
-    private static final double L_UP_TIME_SEC = 0.45;   // verify this
-    private static final double R_UP_TIME_SEC = 0.45;   // verify this
+    // Time (seconds) to allow the arm to finish swinging ~90 deg before isBusy() becomes false.
+    // Tune on the robot if autonomous moves on too early.
+    private static final double MOVE_TIME_SEC = 0.45;
 
-    private static final double MOVE_POWER = 0.35; // verify this
-    private static final double L_TOP_DEG = 0.0;
-    private static final double L_BOTTOM_DEG = 90.0;
-    private static final double R_TOP_DEG = 0.0;
-    private static final double R_BOTTOM_DEG = 90.0;
+    // 300 deg total servo range -> 0.30 difference = 90 deg swing.
+    // Tune TOP_POS so the arm rests safely at the top, then keep BOTTOM_POS 0.30 away.
+    private static final double L_TOP_POS = 0.20;
+    private static final double L_BOTTOM_POS = 0.50;
+    private static final double R_TOP_POS = 0.20;
+    private static final double R_BOTTOM_POS = 0.50;
 
     private State m_state = State.IDLE;
 
     public Arm(HardwareMap hardwareMap) {
-        m_left = hardwareMap.get(CRServo.class, LEFT_ARM_MOTOR);
-        m_right = hardwareMap.get(CRServo.class, RIGHT_ARM_MOTOR);
+        m_left = hardwareMap.get(Servo.class, LEFT_ARM_MOTOR);
+        m_right = hardwareMap.get(Servo.class, RIGHT_ARM_MOTOR);
 
-        m_left.setDirection(DcMotorSimple.Direction.FORWARD);
-        m_right.setDirection(DcMotorSimple.Direction.REVERSE);
-        stop();
+        // If your servos are mounted facing opposite directions on the arm, keep one REVERSE.
+        // If they are mounted facing the same way, set both to FORWARD.
+        m_left.setDirection(Servo.Direction.FORWARD);
+        m_right.setDirection(Servo.Direction.REVERSE);
+
+        // Snap to starting UP position on INIT
+        startArmUp();
     }
 
     public void startArmDown() {
         m_state = State.MOVING_DOWN;
         m_timer.reset();
-        update();
+        m_left.setPosition(L_BOTTOM_POS);
+        m_right.setPosition(R_BOTTOM_POS);
     }
 
     public void startArmUp() {
         m_state = State.MOVING_UP;
         m_timer.reset();
-        update();
+        m_left.setPosition(L_TOP_POS);
+        m_right.setPosition(R_TOP_POS);
     }
 
     /**
-     * Call once per OpMode loop iteration so each CRServo stops at its rough time estimate.
+     * Call once per OpMode loop iteration so isBusy() resets to IDLE after the move finishes.
+     * Note: Servos actively hold their last commanded position even when state returns to IDLE.
      */
     public void update() {
-        double elapsed = m_timer.seconds();
-
-        switch (m_state) {
-            case MOVING_DOWN:
-                m_left.setPower(elapsed < L_DOWN_TIME_SEC ? MOVE_POWER : 0.0);
-                m_right.setPower(elapsed < R_DOWN_TIME_SEC ? -MOVE_POWER : 0.0);
-                if (elapsed >= Math.max(L_DOWN_TIME_SEC, R_DOWN_TIME_SEC)) {
-                    m_state = State.IDLE;
-                }
-                break;
-
-            case MOVING_UP:
-                m_left.setPower(elapsed < L_UP_TIME_SEC ? -MOVE_POWER : 0.0);
-                m_right.setPower(elapsed < R_UP_TIME_SEC ? MOVE_POWER : 0.0);
-                if (elapsed >= Math.max(L_UP_TIME_SEC, R_UP_TIME_SEC)) {
-                    m_state = State.IDLE;
-                }
-                break;
-
-            case IDLE:
-            default:
-                stop();
-                break;
+        if (m_state != State.IDLE && m_timer.seconds() >= MOVE_TIME_SEC) {
+            m_state = State.IDLE;
         }
     }
 
     public void stop() {
         m_state = State.IDLE;
-        m_left.setPower(0.0);
-        m_right.setPower(0.0);
+        // Standard angular servos hold their target angle automatically; do NOT set position to 0.0 here.
     }
 
     public boolean isBusy() {
@@ -100,8 +82,8 @@ public class Arm {
 
     public ArmLog logging() {
         return new ArmLog(
-                m_left.getPower(),
-                m_right.getPower()
+                m_left.getPosition(),
+                m_right.getPosition()
         );
     }
 }

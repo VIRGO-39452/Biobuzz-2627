@@ -6,13 +6,14 @@ import com.pedropathing.controllers.Controller;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Matrix;
 import com.pedropathing.math.Vector2D;
-import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.pedropathing.revhub.drivetrains.MecanumConfig;
 import com.pedropathing.revhub.localizers.Encoder;
 import com.pedropathing.revhub.localizers.ThreeWheelConfig;
 import com.pedropathing.revhub.localizers.ThreeWheelLocalizer;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+
+import org.firstinspires.ftc.teamcode.Utility.DrivetrainCurrentMonitor;
 
 // All numbers/directions are subject to tuning via Pedro's tuner procedures.
 public class Constants {
@@ -75,29 +76,21 @@ public class Constants {
     );
 
     public static Follower create(HardwareMap h) {
+
+        DrivetrainCurrentMonitor currentMonitor =
+                new DrivetrainCurrentMonitor(h);
+
+        PowerLimitedMecanum drivetrain =
+                new PowerLimitedMecanum(
+                        h,
+                        drivetrainConfig,
+                        currentMonitor
+                );
+
         return new Follower(
                 new ThreeWheelLocalizer(h, localizerConfig),
-                new Mecanum(h, drivetrainConfig),
+                drivetrain,
                 new Foresight(foresightConfig)
         );
     }
-
-//    public static Follower create(HardwareMap h) {
-//
-//        DrivetrainCurrentMonitor currentMonitor =
-//                new DrivetrainCurrentMonitor(h);
-//
-//        PowerLimitedMecanum drivetrain =
-//                new PowerLimitedMecanum(
-//                        h,
-//                        drivetrainConfig,
-//                        currentMonitor
-//                );
-//
-//        return new Follower(
-//                new ThreeWheelLocalizer(h, localizerConfig),
-//                drivetrain,
-//                new Foresight(foresightConfig)
-//        );
-//    }
 }

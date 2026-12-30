@@ -196,9 +196,19 @@ public class TeleOpMode extends OpMode {
         strafe *= scale;
         turn *= scale;
 
+        // these were inversed so multiply by -1
+        strafe *= -1;
+        turn *= -1;
+
+        telemetry.addData("Raw joystick x", -gamepad1.left_stick_x);
+        telemetry.addData("Raw joystick y", -gamepad2.left_stick_y);
+        telemetry.addData("Command forward", drive);
+        telemetry.addData("Command strafe", strafe);
+        telemetry.addData("Turn", turn);
+
         // use pedro
-        return ManualDrive.fieldCentric(
-                drive, strafe, turn, follower.pose().heading() + DRIVER_FIELD_OFFSET // field offset cause drive team to the right of the bot
+        return new DrivePowers(
+                drive, strafe, turn // field offset cause drive team to the right of the bot
         );
     }
 
@@ -245,9 +255,9 @@ public class TeleOpMode extends OpMode {
 
     private void updateIntake() {
         if (g2IntakeReverse) {
-            robot.intake.runIntake(-1.0); // reverse intake
+            robot.intake.runIntake(1.0); // reverse intake
         } else if (g2IntakeTrigger > TRIGGER_DEADZONE) {
-            robot.intake.runIntake(g2IntakeTrigger); // regular intake
+            robot.intake.runIntake(-g2IntakeTrigger); // regular intake
         } else {
             robot.intake.stopIntake(); // stop intake as default
         }
@@ -273,10 +283,10 @@ public class TeleOpMode extends OpMode {
 
         if (effectiveTrigger > TRIGGER_DEADZONE) {
             // run shooter
-            robot.shooter.runShooter(targetTPS);
+            robot.shooter.runShooter(-targetTPS);
 
             double tpsError = Math.abs(Math.abs(targetTPS) - Math.abs(currentTPS));
-            boolean withinTolerance = tpsError <= 10.0;
+            boolean withinTolerance = tpsError <= 50.0;
 
             // make sure shooter is stable for 1 second before starting indexer
             if (withinTolerance) {
@@ -312,12 +322,12 @@ public class TeleOpMode extends OpMode {
         else robot.indexer.stop();
 
         // reverse shooter
-        if (g2ReverseShooter) robot.shooter.runShooter(-REVERSE_SHOOTER_TPS);
+        if (g2ReverseShooter) robot.shooter.runShooter(REVERSE_SHOOTER_TPS);
         else robot.shooter.stopShooter();
     }
 
     private void startIndexerFull(boolean reverse) {
-        int mul = reverse ? -1 : 1;
+        int mul = reverse ? 1 : -1;
         robot.indexer.startIndexer(mul * INDEXER_POWER, mul * INDEXER_POWER, mul * INDEXER_POWER);
     }
 

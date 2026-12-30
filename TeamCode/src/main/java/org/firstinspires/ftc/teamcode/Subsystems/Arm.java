@@ -67,7 +67,7 @@ public class Arm {
         switch (m_state) {
             case MOVING_DOWN:
                 m_left.setPower(elapsed < L_DOWN_TIME_SEC ? MOVE_POWER : 0.0);
-                m_right.setPower(elapsed < R_DOWN_TIME_SEC ? MOVE_POWER : 0.0);
+                m_right.setPower(elapsed < R_DOWN_TIME_SEC ? -MOVE_POWER : 0.0);
                 if (elapsed >= Math.max(L_DOWN_TIME_SEC, R_DOWN_TIME_SEC)) {
                     m_state = State.IDLE;
                 }
@@ -75,7 +75,7 @@ public class Arm {
 
             case MOVING_UP:
                 m_left.setPower(elapsed < L_UP_TIME_SEC ? -MOVE_POWER : 0.0);
-                m_right.setPower(elapsed < R_UP_TIME_SEC ? -MOVE_POWER : 0.0);
+                m_right.setPower(elapsed < R_UP_TIME_SEC ? MOVE_POWER : 0.0);
                 if (elapsed >= Math.max(L_UP_TIME_SEC, R_UP_TIME_SEC)) {
                     m_state = State.IDLE;
                 }

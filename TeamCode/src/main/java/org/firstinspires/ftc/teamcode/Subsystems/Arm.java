@@ -21,12 +21,12 @@ public class Arm {
     private final Servo m_right;
     private final ElapsedTime m_timer = new ElapsedTime();
 
-    // Time (seconds) to allow the arm to finish swinging ~90 deg before isBusy() becomes false.
-    // Tune on the robot if autonomous moves on too early.
+    // Time (seconds) to allow the arm to finish swinging about 90 deg before isBusy() becomes false
+    // change if in auto moves on too early
     private static final double MOVE_TIME_SEC = 0.45;
 
-    // 300 deg total servo range -> 0.30 difference = 90 deg swing.
-    // Tune TOP_POS so the arm rests safely at the top, then keep BOTTOM_POS 0.30 away.
+    // 300 deg total servo range -> 0.30 difference = 90 deg swing math yes
+    //change the limits like top pos bottom pos for both l and r
     private static final double L_TOP_POS = 0.20;
     private static final double L_BOTTOM_POS = 0.50;
     private static final double R_TOP_POS = 0.20;
@@ -38,12 +38,11 @@ public class Arm {
         m_left = hardwareMap.get(Servo.class, LEFT_ARM_MOTOR);
         m_right = hardwareMap.get(Servo.class, RIGHT_ARM_MOTOR);
 
-        // If your servos are mounted facing opposite directions on the arm, keep one REVERSE.
-        // If they are mounted facing the same way, set both to FORWARD.
+
         m_left.setDirection(Servo.Direction.FORWARD);
         m_right.setDirection(Servo.Direction.REVERSE);
 
-        // Snap to starting UP position on INIT
+        // bring arm up on init
         startArmUp();
     }
 

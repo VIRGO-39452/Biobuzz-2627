@@ -58,6 +58,10 @@ public class Intake implements ElectricalSafeguards {
         }
     }
 
+    public boolean isBusy() {
+        return m_yellowjacket.isBusy();
+    }
+
     public void runIntake(double power) {
         if (Math.abs(power) <= 0.01) {
             stopIntake();

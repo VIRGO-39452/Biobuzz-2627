@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.Utility;
 
+import static org.firstinspires.ftc.teamcode.Utility.DashboardConfig.TARGET_TPS;
+
 import com.pedropathing.math.Pose;
 
 public class AutoShoot {
@@ -15,6 +17,6 @@ public class AutoShoot {
      * get the target TPS given a distance from the hive
      * @param distance: the distance  */
     public static double model(double distance) {
-        return (m * distance) + b;
+        return TARGET_TPS;
     }
 }

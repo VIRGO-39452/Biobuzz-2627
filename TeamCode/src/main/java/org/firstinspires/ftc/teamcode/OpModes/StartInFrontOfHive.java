@@ -41,7 +41,7 @@ public class StartInFrontOfHive extends LinearOpMode {
 
     private static final double AUTO_DURATION = 30.0;
     private static final double SPIN_TIME = 0.5;
-    private static final double SHOOTING_TIME = 3.0;
+    private static final double SHOOTING_TIME = 8.0;
 
     private static final double TPS_TOLERANCE = 50.0;
     private static final double MAX_SPIN_TIME = 2.0; // safety fallback so auto doesn't hang
@@ -235,9 +235,10 @@ public class StartInFrontOfHive extends LinearOpMode {
     }
 
     private void updateShooterAndIndexer(double targetTps, boolean feedIndexer) {
-        robot.shooter.runShooter(targetTps);
+        telemetry.addData("!!!STUFF", robot.shooter.logging().getSpeed());
+        robot.shooter.runShooter(-targetTps);
         if (feedIndexer) {
-            robot.indexer.startIndexer(1, 1, 1);
+            robot.indexer.startIndexer(-1, -1, -1);
         } else {
             robot.indexer.stop();
         }

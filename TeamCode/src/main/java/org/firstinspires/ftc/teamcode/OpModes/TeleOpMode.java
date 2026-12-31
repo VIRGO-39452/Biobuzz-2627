@@ -36,8 +36,6 @@ public class TeleOpMode extends OpMode {
     private double g1ForwardInput = 0.0;
     private double g1StrafeInput = 0.0;
     private double g1TurnInput = 0.0;
-    private float g1DriveForwardTrigger = 0.0f;
-    private float g1DriveBackwardTrigger = 0.0f;
 
     // gamepad2 control fields
     private boolean g2IntakeReverse = false;
@@ -66,6 +64,8 @@ public class TeleOpMode extends OpMode {
     private double lastDrive = 0.0;
     private double lastStrafe = 0.0;
     private double lastTurn = 0.0;
+
+    private boolean ranBefore = false;
 
     @Override
     public void init() {
@@ -134,12 +134,6 @@ public class TeleOpMode extends OpMode {
         // right joystick x, turn the bot
         g1TurnInput = gamepad1.right_stick_x * 0.75f;
 
-        // FOR SHUBHAM: right trigger to move bot forward
-        g1DriveForwardTrigger = gamepad1.right_trigger;
-
-        // FOR SHUBHAM: left trigger to move bot backward
-        g1DriveBackwardTrigger = gamepad1.left_trigger;
-
         // GAMEPAD 2: operator
         // left trigger, run intake
         g2IntakeTrigger = gamepad2.left_trigger;
@@ -167,24 +161,14 @@ public class TeleOpMode extends OpMode {
     }
 
     private DrivePowers computeDrivePowers() {
-        lastDriveAnalog = Math.abs(g1ForwardInput) > STICK_DEADZONE
-                || Math.abs(g1TurnInput) > STICK_DEADZONE
-                || Math.abs(g1StrafeInput) > STICK_DEADZONE; // if we use the joysticks, otherwise we use the triggers
-
         double drive;
         double strafe = 0.0;
         double turn = 0.0;
 
-        if (lastDriveAnalog) {
-            // read from joysticks
-            drive = Math.abs(g1ForwardInput) <= STICK_DEADZONE ? 0.0 : g1ForwardInput;
-            turn = Math.abs(g1TurnInput) <= STICK_DEADZONE ? 0.0 : g1TurnInput;
-            strafe = Math.abs(g1StrafeInput) <= STICK_DEADZONE ? 0.0 : g1StrafeInput;
-        } else {
-            // read from triggers
-            double triggerDrive = g1DriveForwardTrigger - g1DriveBackwardTrigger;
-            drive = Math.abs(triggerDrive) <= TRIGGER_DEADZONE ? 0.0 : triggerDrive;
-        }
+        // read from joysticks
+        drive = Math.abs(g1ForwardInput) <= STICK_DEADZONE ? 0.0 : g1ForwardInput;
+        turn = Math.abs(g1TurnInput) <= STICK_DEADZONE ? 0.0 : g1TurnInput;
+        strafe = Math.abs(g1StrafeInput) <= STICK_DEADZONE ? 0.0 : g1StrafeInput;
 
         lastDrive = drive;
         lastStrafe = strafe;
@@ -207,8 +191,8 @@ public class TeleOpMode extends OpMode {
         telemetry.addData("Turn", turn);
 
         // use pedro
-        return new DrivePowers(
-                drive, strafe, turn // field offset cause drive team to the right of the bot
+        return ManualDrive.fieldCentric(
+                drive, strafe, turn, follower.pose().heading()
         );
     }
 
@@ -295,13 +279,17 @@ public class TeleOpMode extends OpMode {
                     shooterWasReady = true;
                 }
                 shooterStable = shooterReadyTimer.seconds() >= 1.0;
+                ranBefore = true;
             } else {
                 resetShooterStability();
             }
 
             // wait until shooter is stable to start feeding balls
-            if (shooterStable) startIndexerFull(false);
-            else robot.indexer.stop();
+            if (shooterStable || ranBefore) {
+                startIndexerFull(false);
+            } else robot.indexer.stop();
+
+            telemetry.addData("ranBefore", ranBefore);
 
             // telemetry
             telemetry.addData(
@@ -316,6 +304,7 @@ public class TeleOpMode extends OpMode {
 
         // reset indexer + shooter
         resetShooterStability();
+        ranBefore = false;
 
         // reverse indexer
         if (g2ReverseIndexer) startIndexerFull(true);

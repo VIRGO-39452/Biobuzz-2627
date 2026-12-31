@@ -270,7 +270,7 @@ public class TeleOpMode extends OpMode {
             robot.shooter.runShooter(-targetTPS);
 
             double tpsError = Math.abs(Math.abs(targetTPS) - Math.abs(currentTPS));
-            boolean withinTolerance = tpsError <= 50.0;
+            boolean withinTolerance = tpsError <= 30.0;
 
             // make sure shooter is stable for 1 second before starting indexer
             if (withinTolerance) {

@@ -16,7 +16,7 @@ public class Constants {
 
     // Shooter
     public static final String YELLOW_JACKET_SHOOTER = "s_m";
-    public static final double TARGET_TPS = 1250;
+    public static final double TARGET_TPS = 1100;
     public static final double MIN_VELOCITY = 25.0;
     public static final double STALL_TIME_SECONDS = 0.45;
 

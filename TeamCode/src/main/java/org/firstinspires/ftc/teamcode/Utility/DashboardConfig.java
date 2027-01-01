@@ -10,5 +10,5 @@ public class DashboardConfig {
     public static double D = 0.0;
     public static double F = 11.0;
 
-    public static double TARGET_TPS = 900;
+    public static double TARGET_TPS = Constants.TARGET_TPS;
 }

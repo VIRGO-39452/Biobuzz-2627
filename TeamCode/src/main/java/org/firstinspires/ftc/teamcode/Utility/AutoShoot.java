@@ -6,8 +6,8 @@ import com.pedropathing.math.Pose;
 
 public class AutoShoot {
     // update these via python
-    public static double m = 0.0;
-    public static double b = 0.0;
+    public static double m = 2.26306748;
+    public static double b = 1063.92213393;
 
     // hive coords + direction it opens at
     public static Pose lowerHive = new Pose(58, 54, 3 * Math.PI / 2);
@@ -17,6 +17,7 @@ public class AutoShoot {
      * get the target TPS given a distance from the hive
      * @param distance: the distance  */
     public static double model(double distance) {
+        TARGET_TPS = (m * distance) + b;
         return TARGET_TPS;
     }
 }

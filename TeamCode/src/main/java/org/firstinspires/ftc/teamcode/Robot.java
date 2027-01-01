@@ -11,7 +11,7 @@ public class Robot {
     public final Intake intake;
     public final Indexer indexer;
     public final Shooter shooter;
-     public final Arm arm;
+    public final Arm arm;
 
     public Robot(HardwareMap hardwareMap) {
         this.intake = new Intake(hardwareMap);

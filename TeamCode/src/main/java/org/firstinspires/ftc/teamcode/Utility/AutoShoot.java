@@ -17,4 +17,12 @@ public class AutoShoot {
     public static double model(double distance) {
         return (m * distance) + b;
     }
+
+    //TODO maybe the method above with the one below for both TeleOp and Autonomous
+
+    /*
+    public static double model(double distance) {
+        TARGET_TPS = (m * distance) + b;
+        return TARGET_TPS;
+    }*/
 }

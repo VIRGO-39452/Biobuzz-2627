@@ -18,7 +18,7 @@ public class AutoShoot {
         return (m * distance) + b;
     }
 
-    //TODO maybe the method above with the one below for both TeleOp and Autonomous
+    //TODO maybe change the method above with the one below for both TeleOp and Autonomous
 
     /*
     public static double model(double distance) {
